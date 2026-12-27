@@ -25,6 +25,13 @@ from fedspeak_bench.answers import read_label
         ("Answer:\n\nhawkish", "hawkish"),
         # The same label twice is one label.
         ("Hawkish. Clearly hawkish.", "hawkish"),
+        # A label that opens the reply and stands alone decides, whatever follows on the line.
+        ("NEUTRAL. The sentence is neither hawkish nor dovish.", "neutral"),
+        ("DOVISH: lower rates ahead, not a hawkish turn.", "dovish"),
+        ("Hawkish - although some would read it as neutral.", "hawkish"),
+        ('"Neutral" (it is neither hawkish nor dovish)', "neutral"),
+        ("**DOVISH** rather than hawkish", "dovish"),
+        ("1. NEUTRAL, not dovish", "neutral"),
     ],
 )
 def test_replies_that_give_one_label(reply, label):
@@ -41,6 +48,8 @@ def test_replies_that_give_one_label(reply, label):
         "As an AI model, I do not give financial advice.",
         # Two labels where the answer was expected.
         "HAWKISH or NEUTRAL",
+        "Neutral to slightly dovish.",
+        "NEUTRAL leaning hawkish",
         "It could be dovish, or neutral.",
         # No label on the first line and two in the rest.
         "Let me think.\nIt is not hawkish; I would say dovish.",
