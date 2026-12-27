@@ -29,6 +29,11 @@ def test_baselines_on_a_file(capsys):
     assert lines[3].endswith(" 0") and lines[4].endswith(" 0")
     assert "Majority class: the most frequent label of these same sentences." in lines
     assert any(line.startswith("Intervals: 95%; Wilson for accuracy") and "200 resamples, seed 0" in line for line in lines)
+    # Nine of the 24 sample sentences hold no phrase the list knows.
+    assert lines[-1].startswith(
+        "Word list: more hawkish than dovish phrases, or the reverse; level or none is neutral. "
+        "No phrase in 9 of 24 sentences (SHA-256 of the list "
+    )
 
 
 def test_columns_line_up(capsys):
@@ -80,6 +85,7 @@ def test_baselines_as_json(capsys):
     assert word_list["name"] == "word list"
     assert len(word_list["lexicon_sha256"]) == 64
     assert word_list["unreadable"] == 0
+    assert word_list["without_phrases"] == 9
     assert word_list["macro_f1_interval"][0] <= word_list["macro_f1"] <= word_list["macro_f1_interval"][1]
     assert document["intervals"] == {
         "level": 0.95, "accuracy": "Wilson", "f1": "bootstrap percentile", "resamples": 100, "seed": 0,

@@ -193,6 +193,8 @@ def _baselines(args: argparse.Namespace) -> str:
             score(((sentence.label, word_list.classify(sentence.text)) for sentence in sentences), **settings),
         ),
     ]
+    # Sentences in which the list knows no phrase: answered neutral for want of anything to count.
+    silent = sum(not word_list.phrases(sentence.text) for sentence in sentences)
     counts = data.count_labels(sentences)
 
     if args.json:
@@ -201,7 +203,7 @@ def _baselines(args: argparse.Namespace) -> str:
                 "sentences": {**source, "n": len(sentences), "labels": counts},
                 "classifiers": [
                     {"name": "majority class", "label": majority.label, "learnt_from": basis, **_score_json(rows[0].score)},
-                    {"name": "word list", **identity, **_score_json(rows[1].score)},
+                    {"name": "word list", **identity, "without_phrases": silent, **_score_json(rows[1].score)},
                 ],
                 "intervals": {
                     "level": rows[0].score.level,
@@ -223,8 +225,8 @@ def _baselines(args: argparse.Namespace) -> str:
         f"Intervals: {rows[0].score.level:.0%}; Wilson for accuracy, bootstrap percentile for F1 "
         f"({args.resamples:,} resamples, seed {args.seed}).",
         f"Majority class: the most frequent label of {basis}.",
-        f"Word list: more hawkish than dovish phrases, or the reverse; level or none is neutral "
-        f"(SHA-256 of the list {identity['lexicon_sha256'][:12]}).",
+        f"Word list: more hawkish than dovish phrases, or the reverse; level or none is neutral. "
+        f"No phrase in {silent:,} of {len(sentences):,} sentences (SHA-256 of the list {identity['lexicon_sha256'][:12]}).",
         "",
     ]
     return "\n".join(lines)
