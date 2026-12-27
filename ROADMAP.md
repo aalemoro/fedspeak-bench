@@ -5,9 +5,11 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 ## Reading
 
 - [x] The three labels and the scores: accuracy with a Wilson interval, macro and weighted F1 with bootstrap intervals, unreadable answers counted as wrong
-- [ ] The sentences of Shah, Paturi and Chava (2023), downloaded at run time from where the authors publish them, checked against a recorded checksum and never committed here (CC BY-NC 4.0)
-- [ ] Two baselines: the majority class, and the word list of [cbdiff](https://github.com/aalemoro/central-bank-diff)
-- [ ] The baselines beside the figures published in the paper (rule-based, zero-shot ChatGPT, fine-tuned RoBERTa-large), with every difference in data, split and metric written down
+- [x] The sentences of Shah, Paturi and Chava (2023), downloaded at run time from where the authors publish them, checked against a recorded checksum and never committed here (CC BY-NC 4.0)
+- [x] Two baselines: the majority class, and the word list of [cbdiff](https://github.com/aalemoro/central-bank-diff)
+- [x] The baselines beside the figures published in the paper (rule-based, zero-shot ChatGPT, fine-tuned RoBERTa-large), copied from its Table 5, with what differs in data, split and metric written down
+- [ ] The answers of ChatGPT that the paper's authors publish sentence by sentence, scored here on the same 496 sentences, so that one published figure is recomputed and not only copied
+- [ ] The paper's other two test splits (seeds 5768 and 78516), read from the authors' repository, so that the baselines can be averaged the way the paper averages
 - [ ] Small open models run locally through Ollama in a workflow started by hand, on a CPU runner: model name, digest, quantisation, prompts and seed recorded with every result
 - [ ] At least two wordings of the prompt for every model; refusals and unreadable answers counted, never dropped
 - [ ] Scores by source (minutes, press conferences, speeches) and by year, where the sample allows it
@@ -25,5 +27,6 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [ ] Result tables committed as small files of this project's own making (never by a workflow), each with what produced it
 - [ ] A static leaderboard page, built from those tables and published with GitHub Pages through artifact deployment
 - [ ] Use from an AI agent: JSON from every command, an MCP server over stdio for the read-only operations, and an Agent Skill
-- [ ] A logo, pictures made by the real code, and a README whose every command is run in CI
+- [x] A logo, and a README whose shown outputs are compared with the commands (offline ones by the tests, the dataset's by the `Live data` workflow)
+- [ ] Pictures made by the real code: the leaderboard page, a chart of recall by year
 - [ ] Method notes and limitations in `docs/`
