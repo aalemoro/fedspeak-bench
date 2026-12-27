@@ -147,3 +147,11 @@ def test_the_default_cache_directory_follows_the_environment(monkeypatch, tmp_pa
     assert data.default_cache_dir() == tmp_path / "xdg" / "fedspeak-bench"
     monkeypatch.delenv("XDG_CACHE_HOME")
     assert data.default_cache_dir().parts[-2:] == (".cache", "fedspeak-bench")
+
+
+def test_the_sample_is_24_sentences_of_this_project_s_own():
+    sentences = data.sample()
+    assert len(sentences) == 24
+    assert data.count_labels(sentences) == {"dovish": 8, "hawkish": 6, "neutral": 10}
+    assert all(sentence.split == "sample" and sentence.year for sentence in sentences)
+    assert len({sentence.text for sentence in sentences}) == 24

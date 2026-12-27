@@ -76,7 +76,7 @@ def _parser() -> argparse.ArgumentParser:
         help="score the two classifiers that need no model",
         description=(
             "Score the majority class and the word list of cbdiff against the human labels. "
-            "Without --file, the sentences are a split of the dataset, downloaded on first use."
+            "Without --file or --sample, the sentences are a split of the dataset, downloaded on first use."
         ),
     )
     source = baselines.add_mutually_exclusive_group()
@@ -91,6 +91,11 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         metavar="CSV",
         help="score a file of your own instead: columns `sentence` and `label` (0, 1, 2 or the word)",
+    )
+    source.add_argument(
+        "--sample",
+        action="store_true",
+        help="score the 24 sentences that ship with the package: written for it, not part of the dataset",
     )
     _add_cache_options(baselines)
     baselines.add_argument("--by-label", action="store_true", help="add precision, recall and F1 of each label")
@@ -142,7 +147,7 @@ def _fetch(args: argparse.Namespace) -> str:
     for split, held in splits.items():
         years = f", {held['years'][0]} to {held['years'][1]}" if held["years"] else ""
         lines.append(f"{split:<6}{held['sentences']:>6,} sentences: {_label_counts(held['labels'])}{years}")
-        lines.append(f"      {held['file']}")
+        lines.append(f"      {_shown(Path(held['file']))}")
         lines.append(f"      SHA-256 {held['sha256']} (as recorded)")
     lines += [
         "",
@@ -154,7 +159,12 @@ def _fetch(args: argparse.Namespace) -> str:
 
 
 def _baselines(args: argparse.Namespace) -> str:
-    if args.file is not None:
+    if args.sample:
+        sentences = data.sample()
+        described = f"{len(sentences):,} sample sentences written for fedspeak-bench (not from the dataset)"
+        reference, basis = sentences, "these same sentences"
+        source = {"sample": True}
+    elif args.file is not None:
         sentences = data.read_csv(args.file)
         described = f"{len(sentences):,} sentences from {_shown(args.file)}"
         reference, basis = sentences, "these same sentences"

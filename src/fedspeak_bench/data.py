@@ -196,6 +196,19 @@ def parse_csv(text: str, split: str, name: str = "the file") -> list[Sentence]:
     return sentences
 
 
+def sample() -> list[Sentence]:
+    """The 24 sentences that ship with the package, to try the commands without the dataset.
+
+    They were written for this project in the manner of FOMC communications
+    and labelled by the paper's definitions. They are not part of the
+    dataset, and a score on them says nothing about a classifier.
+    """
+    from importlib import resources
+
+    text = resources.files(__package__).joinpath("sample.csv").read_bytes().decode("utf-8")
+    return parse_csv(text, "sample", "sample.csv")
+
+
 def count_labels(sentences: Iterable[Sentence]) -> dict[str, int]:
     """How many sentences carry each label, in the labels' own order."""
     from .labels import LABELS

@@ -8,7 +8,7 @@ import pytest
 from fedspeak_bench import __version__, data
 from fedspeak_bench.cli import _reader_gone, main
 
-SAMPLE = str(Path(__file__).resolve().parent.parent / "examples" / "sample.csv")
+SAMPLE = str(Path(__file__).resolve().parent.parent / "src" / "fedspeak_bench" / "sample.csv")
 
 
 def run(capsys, *arguments):
@@ -124,7 +124,7 @@ def test_fetch_describes_what_it_holds(capsys, tmp_path, published):
     assert (status, err) == (0, "")
     assert lines[0] == f"gtfintechlab/fomc_communication at revision {data.REVISION[:12]}"
     assert lines[2] == "train      4 sentences: 1 dovish, 1 hawkish, 2 neutral, 1998 to 2019"
-    assert lines[3].strip() == str(data.cached_path("train", tmp_path))
+    assert lines[3].strip() == data.cached_path("train", tmp_path).as_posix()
     assert lines[4].strip() == f"SHA-256 {data.FILES['train'][2]} (as recorded)"
     assert lines[5] == "test       2 sentences: 0 dovish, 1 hawkish, 1 neutral, 2010 to 2022"
     assert "Licence: CC BY-NC 4.0. Non-commercial use only; credit the authors:" in lines
@@ -170,6 +170,36 @@ def test_usage_errors(capsys):
     with pytest.raises(SystemExit):
         main(["baselines", "--split", "validation"])
     capsys.readouterr()
+
+
+def test_the_sample_that_ships_with_the_package(capsys):
+    status, out, err = run(capsys, "baselines", "--sample", "--resamples", "200")
+    _, from_file, _ = run(capsys, "baselines", "--file", SAMPLE, "--resamples", "200")
+    assert (status, err) == (0, "")
+    assert out.splitlines()[0] == (
+        "24 sample sentences written for fedspeak-bench (not from the dataset): 8 dovish, 6 hawkish, 10 neutral"
+    )
+    # The same sentences as the file in the source tree, so the same scores.
+    assert out.splitlines()[1:] == from_file.splitlines()[1:]
+    _, document, _ = run(capsys, "baselines", "--sample", "--json", "--resamples", "20")
+    assert json.loads(document)["sentences"] == {
+        "sample": True, "n": 24, "labels": {"dovish": 8, "hawkish": 6, "neutral": 10},
+    }  # fmt: skip
+    with pytest.raises(SystemExit):
+        main(["baselines", "--sample", "--split", "train"])
+    capsys.readouterr()
+
+
+def test_fetch_shows_a_path_under_the_home_directory_with_a_tilde(capsys, tmp_path, published, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+    monkeypatch.delenv("FEDSPEAK_BENCH_CACHE_DIR", raising=False)
+    _, out, _ = run(capsys, "fetch")
+    assert out.splitlines()[3].strip() == (
+        f"~/.cache/fedspeak-bench/gtfintechlab/fomc_communication/{data.REVISION}/train.csv"
+    )
+    assert (tmp_path / ".cache" / "fedspeak-bench").is_dir()
 
 
 def test_no_command_prints_the_help(capsys):
