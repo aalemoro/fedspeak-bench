@@ -47,6 +47,7 @@ jobs:
       - name: The published answers of ChatGPT and the baselines on the paper's three splits
         run: |
           fedspeak-bench published
+          fedspeak-bench published --paired
           fedspeak-bench published --json
       # Every output shown in the README, the dataset's included, against
       # what the commands print now.

@@ -152,6 +152,67 @@ def bootstrap(
     return Interval(_quantile(values, (1 - level) / 2), _quantile(values, (1 + level) / 2))
 
 
+@dataclass(frozen=True)
+class Difference:
+    """A statistic of one classifier minus the same statistic of another, on the same sentences."""
+
+    first: float
+    second: float
+    interval: Interval
+
+    @property
+    def value(self) -> float:
+        return self.first - self.second
+
+    @property
+    def separates(self) -> bool:
+        """Whether the interval leaves out 0."""
+        return self.interval.low > 0 or self.interval.high < 0
+
+
+def paired_difference(
+    answers: Iterable[tuple[str, "str | None", "str | None"]],
+    statistic: Callable[[Cells], float] = weighted_f1,
+    *,
+    resamples: int = 2000,
+    seed: int = 0,
+    level: float = 0.95,
+) -> Difference:
+    """How far apart two classifiers are on sentences that both answered.
+
+    ``answers`` holds, per sentence, the gold label and the answer of each
+    classifier. Two classifiers scored on the same sentences are not two
+    independent samples: an easy sentence is easy for both. So the sentences
+    are drawn again with replacement, each with both of its answers, and the
+    difference of the statistic is recomputed on every draw. An interval
+    that contains 0 does not separate the two.
+    """
+    if resamples < 1:
+        raise ValueError("resamples must be at least 1")
+    counted: Counter[tuple[str, str | None, str | None]] = Counter(answers)
+    first = tally((gold, a) for gold, a, _ in counted.elements())
+    second = tally((gold, b) for gold, _, b in counted.elements())
+    kinds = sorted(counted, key=lambda triple: (triple[0], triple[1] or "", triple[2] or ""))
+    weights = [counted[kind] for kind in kinds]
+    total = sum(weights)
+    rng = random.Random(seed)
+    values = []
+    for _ in range(resamples):
+        drawn = Counter(rng.choices(kinds, weights=weights, k=total))
+        a: Counter[Pair] = Counter()
+        b: Counter[Pair] = Counter()
+        for (gold, one, other), count in drawn.items():
+            a[(gold, one)] += count
+            b[(gold, other)] += count
+        values.append(statistic(a) - statistic(b))
+    values.sort()
+    return Difference(
+        statistic(first),
+        statistic(second),
+        Interval(_quantile(values, (1 - level) / 2), _quantile(values, (1 + level) / 2)),
+    )
+
+
 def score(
     pairs: Iterable[Pair],
     *,

@@ -227,7 +227,7 @@ Options shared by `fetch` and `baselines`:
 | `--offline` | Use the cache only; fail if a file is missing. |
 | `--refresh` | Download again even if a file is cached. |
 
-`fetch` also takes `--json`; `published` takes `--resamples`, `--seed` and `--json`. Exit status: 0 on success, 1 when the sentences cannot be had or read, 2 on a usage error.
+`fetch` also takes `--json`. `published` takes `--resamples`, `--seed` and `--json`, and `--paired`, which prints instead how far ChatGPT and the word list are apart on the same sentences. Exit status: 0 on success, 1 when the sentences cannot be had or read, 2 on a usage error.
 
 ### JSON
 

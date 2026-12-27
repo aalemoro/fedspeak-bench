@@ -150,3 +150,30 @@ def test_offline_without_the_files_fails_with_what_to_do(capsys, tmp_path, publi
     assert (status, out) == (1, "")
     assert "is not in the cache" in err and "fedspeak-bench fetch" in err
     assert published.asked == []
+
+
+def test_paired_prints_how_far_apart_the_two_are_split_by_split(capsys, tmp_path, published):
+    status, out, _ = run(capsys, "published", "--paired", "--cache-dir", str(tmp_path), "--resamples", "50")
+    lines = out.splitlines()
+    assert status == 0
+    assert lines[0] == "Weighted F1 on the same sentences: ChatGPT-3.5-Turbo, zero-shot minus word list (cbdiff 0.1.0)"
+    assert lines[2].split() == ["split", "sentences", "ChatGPT", "word", "list", "difference"]
+    # 0.556 against 0.556, 0.500 against 0.333, 0.000 against 0.333.
+    assert [line.split()[:5] for line in lines[3:6]] == [
+        ["5768", "3", "0.556", "0.556", "+0.000"],
+        ["78516", "2", "0.500", "0.333", "+0.167"],
+        ["944601", "2", "0.000", "0.333", "-0.333"],
+    ]
+    assert all(line.split()[5].startswith("[") and line.endswith("]") for line in lines[3:6])
+    assert lines[-1].startswith("An interval that contains 0 does not separate the two: ")
+    assert "(50 resamples, seed 0)" in lines[-2]
+
+
+def test_the_json_holds_the_paired_table_too(capsys, tmp_path, published):
+    _, out, _ = run(capsys, "published", "--cache-dir", str(tmp_path), "--json", "--resamples", "20")
+    paired = json.loads(out)["paired"]
+    assert (paired["statistic"], paired["first"]) == ("weighted F1", "ChatGPT-3.5-Turbo, zero-shot")
+    assert paired["second"].startswith("word list")
+    assert paired["splits"]["78516"]["difference"] == 0.1667
+    assert paired["splits"]["944601"]["first"] == 0.0
+    assert set(paired["splits"]["5768"]) == {"first", "second", "difference", "interval", "separates"}

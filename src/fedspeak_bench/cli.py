@@ -17,7 +17,7 @@ from .answers import read_label
 from .baselines import MajorityClass, WordList, word_list_identity
 from .data import DataError, Sentence
 from .labels import LABELS
-from .metrics import Interval, Score, score
+from .metrics import Difference, Interval, Score, paired_difference, score
 
 
 @dataclass(frozen=True)
@@ -121,7 +121,12 @@ def _parser() -> argparse.ArgumentParser:
         "--resamples", type=_positive, default=2000, metavar="N", help="bootstrap resamples (default: 2000)"
     )
     compare.add_argument("--seed", type=int, default=0, metavar="N", help="seed of the bootstrap (default: 0)")
-    compare.add_argument("--json", action="store_true", help="print JSON instead of text")
+    compare.add_argument(
+        "--paired",
+        action="store_true",
+        help="print instead how far ChatGPT and the word list are apart on the same sentences, split by split",
+    )
+    compare.add_argument("--json", action="store_true", help="print JSON instead of text (it holds both tables)")
     compare.set_defaults(run=_published)
     return parser
 
@@ -286,6 +291,13 @@ def _published(args: argparse.Namespace) -> str:
         scores[names[1]][seed] = score(((answer.label, word_list.classify(answer.text)) for answer in answers), **settings)
         scores[names[2]][seed] = score(((answer.label, majority[seed]) for answer in answers), **settings)
     means = {name: sum(result.weighted_f1 for result in by_seed.values()) / len(by_seed) for name, by_seed in scores.items()}
+    # The two that can be told apart or not: ChatGPT's replies and the word list, on the same sentences.
+    apart: dict[int, Difference] = {
+        seed: paired_difference(
+            ((answer.label, read_label(answer.reply), word_list.classify(answer.text)) for answer in answers), **settings
+        )
+        for seed, answers in splits.items()
+    }
 
     # The split that is also on Hugging Face: the same sentences, and the same labels?
     home = published.HUGGING_FACE_SEED
@@ -318,6 +330,21 @@ def _published(args: argparse.Namespace) -> str:
                     "metric": "weighted F1, mean of the three splits",
                     "figures": published.PAPER_WEIGHTED_F1,
                 },
+                "paired": {
+                    "statistic": "weighted F1",
+                    "first": names[0],
+                    "second": names[1],
+                    "splits": {
+                        str(seed): {
+                            "first": _rounded(held.first),
+                            "second": _rounded(held.second),
+                            "difference": _rounded(held.value),
+                            "interval": _pair(held.interval),
+                            "separates": held.separates,
+                        }
+                        for seed, held in apart.items()
+                    },
+                },
                 "hugging_face_split": {
                     "seed": home,
                     "sentences": len(test),
@@ -334,6 +361,27 @@ def _published(args: argparse.Namespace) -> str:
                 },
             }
         )
+
+    if args.paired:
+        lines = [
+            f"Weighted F1 on the same sentences: {names[0]} minus {names[1]}",
+            "",
+            f"{'split':<6}  {'sentences':>9}  {'ChatGPT':>7}  {'word list':>9}  difference",
+        ]
+        for seed, held in apart.items():
+            lines.append(
+                f"{seed:<6}  {len(splits[seed]):>9,}  {held.first:>7.3f}  {held.second:>9.3f}  "
+                f"{held.value:+.3f} [{held.interval.low:+.3f}, {held.interval.high:+.3f}]"
+            )
+        separated = sum(held.separates for held in apart.values())
+        lines += [
+            "",
+            f"Both answer the same sentences, so the sentences are drawn again with both answers "
+            f"({args.resamples:,} resamples, seed {args.seed}); the intervals are 95% percentile intervals.",
+            f"An interval that contains 0 does not separate the two: {separated} of {len(apart)} splits separate them.",
+            "",
+        ]
+        return "\n".join(lines)
 
     shown = {names[2]: f"majority class ({', '.join(sorted(set(majority.values())))})"}
     width = max(len(shown.get(name, name)) for name in names)

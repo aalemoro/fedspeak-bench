@@ -168,3 +168,51 @@ def test_score_puts_it_all_together():
 def test_score_reads_any_iterable_once():
     result = score(iter([("dovish", "dovish"), ("neutral", None)]), resamples=10)
     assert (result.n, result.unreadable) == (2, 1)
+
+
+def test_paired_difference_is_the_difference_of_the_two_scores():
+    from fedspeak_bench.metrics import paired_difference
+
+    other = ["neutral"] * 15
+    held = paired_difference(zip(GOLD, ANSWERS, other), resamples=300, seed=2)
+    assert held.first == pytest.approx(weighted_f1(cells(ANSWERS)))
+    assert held.second == pytest.approx(weighted_f1(cells(other)))
+    assert held.value == pytest.approx(0.6 - 0.22857142857142856)
+    assert held.interval.low < held.value < held.interval.high
+    assert held == paired_difference(zip(GOLD, ANSWERS, other), resamples=300, seed=2)
+    assert held != paired_difference(zip(GOLD, ANSWERS, other), resamples=300, seed=3)
+
+
+def test_two_classifiers_that_always_agree_are_zero_apart_with_no_width():
+    from fedspeak_bench.metrics import paired_difference
+
+    held = paired_difference(zip(GOLD, ANSWERS, ANSWERS), resamples=100)
+    assert (held.value, held.interval) == (0.0, Interval(0.0, 0.0))
+    assert not held.separates
+
+
+def test_pairing_narrows_the_interval_when_the_two_mostly_agree():
+    from fedspeak_bench.metrics import paired_difference
+
+    # The second classifier differs from the first on two sentences in fifteen.
+    second = list(ANSWERS)
+    second[0], second[5] = "neutral", "neutral"
+    gold, first, second = GOLD * 30, ANSWERS * 30, second * 30
+    paired = paired_difference(zip(gold, first, second), accuracy, resamples=500, seed=1)
+    alone = bootstrap(tally(zip(gold, first)), accuracy, resamples=500, seed=1)
+    assert paired.value == pytest.approx(2 / 15)
+    assert paired.separates
+    assert (paired.interval.high - paired.interval.low) < (alone.high - alone.low)
+
+
+def test_a_clear_gap_separates_and_an_unreadable_answer_counts_against_its_classifier():
+    from fedspeak_bench.metrics import paired_difference
+
+    silent = [None] * 15
+    held = paired_difference(zip(GOLD * 10, GOLD * 10, silent * 10), accuracy, resamples=100)
+    assert (held.first, held.second, held.value) == (1.0, 0.0, 1.0)
+    assert held.separates
+    with pytest.raises(ValueError):
+        paired_difference(zip(GOLD, ANSWERS, ANSWERS), resamples=0)
+    with pytest.raises(ValueError, match="nothing to score"):
+        paired_difference([])
