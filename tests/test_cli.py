@@ -130,7 +130,9 @@ def test_fetch_describes_what_it_holds(capsys, tmp_path, published):
     assert (status, err) == (0, "")
     assert lines[0] == f"gtfintechlab/fomc_communication at revision {data.REVISION[:12]}"
     assert lines[2] == "train      4 sentences: 1 dovish, 1 hawkish, 2 neutral, 1998 to 2019"
-    assert lines[3].strip() == data.cached_path("train", tmp_path).as_posix()
+    # Shown with a tilde where the temporary directory lies under the home directory, as on Windows.
+    assert Path(lines[3].strip()).expanduser() == data.cached_path("train", tmp_path)
+    assert lines[3].endswith(f"/gtfintechlab/fomc_communication/{data.REVISION}/train.csv")
     assert lines[4].strip() == f"SHA-256 {data.FILES['train'][2]} (as recorded)"
     assert lines[5] == "test       2 sentences: 0 dovish, 1 hawkish, 1 neutral, 2010 to 2022"
     assert "Licence: CC BY-NC 4.0. Non-commercial use only; credit the authors:" in lines
