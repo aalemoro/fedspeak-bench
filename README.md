@@ -25,7 +25,7 @@ Majority class: the most frequent label of the train split (1,984 sentences).
 Word list: more hawkish than dovish phrases, or the reverse; level or none is neutral. No phrase in 294 of 496 sentences (SHA-256 of the list f4b1a2f18e3b).
 ```
 
-Any language model scored here has to clear the second line before its score means much.
+Any language model scored here has to clear the second line before its score means much. This split happens to be the word list's best of the paper's three: see [Beside the published figures](#beside-the-published-figures), where the paper's figure for zero-shot ChatGPT is also recomputed from the authors' files (0.5868, as published).
 
 ## Try it
 
@@ -58,9 +58,10 @@ Started on 27 December 2026 and under construction. What exists today:
 - the labelled sentences, downloaded on first use and checked against recorded checksums;
 - two baselines that need no model: the majority class and a word list;
 - accuracy, macro F1 and weighted F1, each with a 95% interval;
+- the rule that reads a model's reply as a label, and the replies of ChatGPT that the paper's authors publish, scored with it on the paper's three test splits;
 - text and JSON output, tests, CI on Linux and Windows.
 
-**No language model has been scored yet**, and the remembering part has not been started. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
+**No language model has been run by this project yet**: the only model answers scored so far are those published with the paper in 2023. The remembering part has not been started. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
 
 ## Install
 
@@ -150,22 +151,53 @@ The outputs on this page that come from the dataset were printed by the `Live da
 
 ## Beside the published figures
 
-Shah, Paturi and Chava (2023) report weighted F1 on the same kind of sentences (their Table 5, column "Combined-S"). Set beside the two baselines here:
+Shah, Paturi and Chava (2023) report weighted F1 as the mean of three random 80:20 splits (their Table 5, column "Combined-S"). Their repository also holds, for each split, the test sentences with their labels and the reply of ChatGPT-3.5-Turbo to each. That allows two things: recomputing one of the paper's figures from the authors' own files, and scoring the baselines on the same three splits.
 
-| Classifier | Where the figure comes from | Sentences | Weighted F1 |
-| --- | --- | --- | --- |
-| Majority class | this repository | 496 (test split, seed 944601) | 0.331 [0.281, 0.379] |
-| Rule-based, dictionary of Gorodnichenko, Pham and Talavera | the paper | mean of three test splits | 0.5165 |
-| ChatGPT-3.5-Turbo, zero-shot, May 2023 | the paper | mean of three test splits | 0.5868 |
-| Word list of cbdiff | this repository | 496 (test split, seed 944601) | 0.608 [0.562, 0.652] |
-| RoBERTa-large, fine-tuned | the paper | mean of three test splits | 0.7113 |
+<!-- checked: live -->
+```console
+$ fedspeak-bench published
+The test sentences of the paper's three splits, with ChatGPT's answers as its authors publish them
+(gtfintechlab/fomc-hawkish-dovish at 98646987452b, llm_prompt_test_labels/)
 
-This is one figure beside another, not a replication, and the differences matter:
+classifier                    split   sentences  accuracy              weighted F1           unreadable
+ChatGPT-3.5-Turbo, zero-shot  5768          496  0.631 [0.588, 0.672]  0.602 [0.555, 0.648]           0
+ChatGPT-3.5-Turbo, zero-shot  78516         496  0.597 [0.553, 0.639]  0.570 [0.522, 0.616]           0
+ChatGPT-3.5-Turbo, zero-shot  944601        496  0.619 [0.575, 0.661]  0.589 [0.541, 0.635]           0
+word list (cbdiff 0.1.0)      5768          496  0.573 [0.529, 0.615]  0.557 [0.510, 0.603]           0
+word list (cbdiff 0.1.0)      78516         496  0.577 [0.533, 0.619]  0.561 [0.514, 0.605]           0
+word list (cbdiff 0.1.0)      944601        496  0.615 [0.571, 0.657]  0.604 [0.559, 0.648]           0
+majority class (neutral)      5768          496  0.494 [0.450, 0.538]  0.327 [0.277, 0.374]           0
+majority class (neutral)      78516         496  0.462 [0.418, 0.506]  0.292 [0.246, 0.338]           0
+majority class (neutral)      944601        496  0.494 [0.450, 0.538]  0.327 [0.277, 0.374]           0
 
-- **Not the same sentences.** The paper averages three random 80:20 splits (seeds 5768, 78516 and 944601). The dataset on Hugging Face holds one of them, seed 944601, and that is the one scored here. On all 2,480 sentences the word list scores 0.584 [0.563, 0.604].
-- **One split is a small sample.** The interval of the word list on 496 sentences, 0.562 to 0.652, contains the paper's figure for zero-shot ChatGPT. Nothing here says that a word list reads Fed language better than that model did; it says the two are not far apart, and both are well below a fine-tuned model.
-- **The paper's own figures were not recomputed.** They are copied from the paper. Its authors publish ChatGPT's answers sentence by sentence; scoring those on the same 496 sentences is the next item on the roadmap.
-- **A word list written in 2026.** cbdiff's list was written in December 2026 from the wording of FOMC statements and ECB decisions, which are not in this dataset (it holds minutes, press conferences and speeches). It was never fitted to these sentences or their labels, but it was written with today's knowledge of how the Fed speaks about 1996 to 2022.
+weighted F1, mean of the three splits    here   paper
+majority class (neutral)               0.3150       -
+rule-based                                  -  0.5165
+ChatGPT-3.5-Turbo, zero-shot           0.5868  0.5868
+word list (cbdiff 0.1.0)               0.5739       -
+RoBERTa-large, fine-tuned                   -  0.7113
+
+Paper: Shah, Paturi and Chava (2023), Table 5, column Combined-S.
+Split 944601 is the one on Hugging Face: 496 of its 496 test sentences are in the published file, 2 of them with another label there.
+Against the Hugging Face labels, ChatGPT's answers on split 944601 score 0.589 [0.542, 0.636].
+Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1 (2,000 resamples, seed 0).
+Majority class: the most frequent label of each split's own test sentences.
+```
+
+What this shows:
+
+- **The paper's figure for zero-shot ChatGPT is reproduced**: 0.5868 here, 0.5868 in the paper. The replies are the authors'; reading each reply as a label and scoring it is done here.
+- **The word list sits between the paper's two untrained classifiers.** Its mean is 0.574, against 0.5165 for the paper's rule-based dictionary and 0.5868 for zero-shot ChatGPT. ChatGPT is ahead on two splits and the word list on one, and on every split the two intervals overlap. Nothing here separates them; both are well below the fine-tuned model (0.7113).
+- **The split on Hugging Face flatters the word list.** It scores 0.604 there, and 0.557 and 0.561 on the other two. The figure at the top of this page is its best of three.
+- **The two homes of the data disagree on two labels.** All 496 test sentences of the Hugging Face split are in the published file of seed 944601, two of them with another label. The word list scores 0.608 against one set of labels and 0.604 against the other.
+
+What to keep in mind:
+
+- **Three splits are not three samples.** Each is a random fifth of the same 2,480 sentences, so they overlap. Averaging them is the paper's convention, not a way to narrow the intervals.
+- **Two figures are copied.** The rule-based and RoBERTa-large figures come from the paper and were not recomputed.
+- **Replies of May 2023.** The paper's calls to `gpt-3.5-turbo` were made on 3 and 4 May 2023 at temperature 0. They say nothing about a model of today.
+- **The rule that reads a reply was changed once, after a first result.** Its first version wanted a first line that names one label only. It called 19 of the 1,488 replies unreadable and gave a mean of 0.5821. Every reply in these files opens with a label word, so those 19 name a second label further along the same line, of the kind "NEUTRAL. The sentence is neither hawkish nor dovish". The rule now takes a label that opens the reply and stands alone. The change was made on how replies begin, not on whether they are right, and the figure then matched the paper's.
+- **A word list written in 2026.** cbdiff's list was written in December 2026 from the wording of FOMC statements and ECB decisions, which are not in this dataset (it holds minutes, press conferences and speeches). It was never fitted to these sentences or their labels, but it was written with today's knowledge of how the Fed spoke from 1996 to 2022.
 
 ## Commands
 
@@ -199,13 +231,14 @@ Options shared by `fetch` and `baselines`:
 
 ### JSON
 
-Both commands print everything they know as JSON, for scripts and for coding agents:
+Every command prints everything it knows as JSON, for scripts and for coding agents:
 
 ```console
 $ fedspeak-bench baselines --sample --json
+$ fedspeak-bench published --json
 ```
 
-The document has `sentences` (where they come from, how many, the count of each label), `classifiers` (for each: `accuracy`, `macro_f1`, `weighted_f1`, each with its `_interval`, the number of `unreadable` answers, and `by_label` with `gold`, `answered`, `correct`, `precision`, `recall`, `f1`) and `intervals` (level, method, resamples, seed). The word list is named by cbdiff's version and by the SHA-256 of the list.
+The document of `baselines` has `sentences` (where they come from, how many, the count of each label), `classifiers` (for each: `accuracy`, `macro_f1`, `weighted_f1`, each with its `_interval`, the number of `unreadable` answers, and `by_label` with `gold`, `answered`, `correct`, `precision`, `recall`, `f1`) and `intervals` (level, method, resamples, seed). The word list is named by cbdiff's version and by the SHA-256 of the list. The document of `published` has the same scores per classifier and split, the means, the paper's figures and the comparison of the two sets of labels.
 
 ## How it works
 
@@ -220,6 +253,8 @@ The document has `sentences` (where they come from, how many, the count of each 
 **Unreadable answers.** A classifier may fail to give an answer that can be read as one of the three labels. Such an answer is wrong: it stays in every denominator, and its count is printed in the last column. The two baselines always answer, so the column is 0 for now; it is there for the language models.
 
 **The intervals.** For accuracy, the Wilson score interval. For F1, a percentile bootstrap: the answers are drawn again with replacement 2,000 times and the score is recomputed each time. The seed is fixed, so the same input gives the same interval.
+
+**Reading a reply.** A model answers in prose, so a rule turns its reply into a label, and the rule is part of the measurement. In order: a label word that opens the reply and stands alone (end of the line or punctuation after it) is the answer; otherwise the first line that is not empty, if it names exactly one label; otherwise the whole reply, if it names exactly one; otherwise the reply is unreadable. "Hawkish or neutral" is unreadable. The rule does not understand negation: "Not hawkish." is read as hawkish. It is in `src/fedspeak_bench/answers.py`, with its tests.
 
 **Majority class.** The most frequent label of the train split (neutral, 977 of 1,984), given as the answer to everything.
 
@@ -236,22 +271,23 @@ A language model that has read the news up to its training cut-off may know what
 
 ## Limitations
 
-- **Baselines only.** No language model has been scored. Until one is, this is a floor with nothing above it.
+- **No model has been run here.** The only language-model answers scored are ChatGPT's of May 2023, as the paper's authors publish them. Running open models locally is the next step.
 - **One test split.** 496 sentences give intervals about nine points wide. Differences smaller than that between two classifiers are not findings.
 - **One reference.** "Right" means agreeing with the labels of one team of annotators, who report agreeing with each other on about 91% of the split sentences before resolving their differences. The neutral class is by its definition a mix of "signals both ways" and "not about the policy stance".
 - **Sentences without their context.** A sentence is classified alone. The annotators' guide and the paper's sampling shaped what counts as hawkish; a different guide would give different labels.
 - **English, the Federal Reserve, 1996 to 2022.** Nothing here speaks for other central banks, other languages or later years.
-- **Not the paper's splits.** Only seed 944601 is read. The paper's other two splits, and its breakdown by kind of document, are not.
+- **Which sentences.** `baselines` reads the split on Hugging Face (seed 944601). `published` reads the test sentences of all three splits from the files of ChatGPT's answers. The paper's train files for the other two splits and its breakdown by kind of document are not read.
 - **The word list was not written for this.** It was made for policy statements and finds no phrase at all in 294 of the 496 test sentences (1,494 of all 2,480). It ignores negation ("does not expect to raise"), tense and who is speaking; cbdiff's README lists what it misreads.
 - **No link to markets.** A score here says how often a classifier agrees with human labels. It says nothing about returns, and nothing here is a trading signal.
 
 ## Data sources and licences
 
 - **Sentences and labels**: Shah, Paturi and Chava (2023), published by the authors as the Hugging Face dataset [`gtfintechlab/fomc_communication`](https://huggingface.co/datasets/gtfintechlab/fomc_communication) under **CC BY-NC 4.0**: non-commercial use, with credit. This repository does not contain or redistribute them. They are downloaded to your machine when you run a command, and the tests use rows written for them. If you use the data, cite the paper.
+- **ChatGPT's replies to the test sentences**: the same authors' repository [`gtfintechlab/fomc-hawkish-dovish`](https://github.com/gtfintechlab/fomc-hawkish-dovish), folder `llm_prompt_test_labels`, read at one fixed commit. The paper states CC BY-NC 4.0 for its data, models and code. Not stored here either.
 - **Word list**: [cbdiff](https://github.com/aalemoro/central-bank-diff), MIT.
 - **Sample sentences** (`src/fedspeak_bench/sample.csv`, `examples/my-sentences.csv`): written for this repository, MIT like the code.
 
-The code sends nothing anywhere. Its only network use is the download of the two files from huggingface.co.
+The code sends nothing anywhere. Its only network use is the download of those five files, from huggingface.co and raw.githubusercontent.com.
 
 ## References
 
