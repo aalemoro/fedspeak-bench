@@ -140,7 +140,7 @@ def test_fetch_describes_what_it_holds(capsys, tmp_path, published):
     middle = lines.index("gtfintechlab/fomc-hawkish-dovish at commit 98646987452b: ChatGPT's answers to the test sentences")
     assert lines[middle + 2] == "split 5768       3 sentences: 1 dovish, 1 hawkish, 1 neutral"
     assert lines[middle + 3].endswith("/llm_prompt_test_labels/chatgpt_lab-manual-split-combine_5768.csv")
-    assert lines[middle + 8] == "split 944601     2 sentences: 1 dovish, 1 hawkish, 0 neutral"
+    assert lines[middle + 8] == "split 944601     2 sentences: 1 dovish, 0 hawkish, 1 neutral"
     assert len(published.asked) == 5
 
 

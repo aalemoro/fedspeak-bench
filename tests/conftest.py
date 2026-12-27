@@ -19,8 +19,9 @@ TEST = (
     "8,Rates were left unchanged.,2010,2,8\r\n"
 ).encode()
 # Stand-ins for the files of ChatGPT's answers, one per split. The split
-# 944601 holds the two sentences of TEST: the first with the same label, the
-# second with another one, and in the other order.
+# 944601 holds the two sentences of TEST in the other order, and both with
+# another label than TEST gives them: neutral where TEST says hawkish, dovish
+# where it says neutral.
 ANSWERS = {
     5768: (
         "true_label,original_sent,text_output\n"
@@ -36,7 +37,7 @@ ANSWERS = {
     944601: (
         "true_label,original_sent,text_output\n"
         '0,Rates   were left unchanged.,"NEUTRAL\nNo change is signalled."\n'
-        '1,"A sentence with a ""quoted"" word\nand a line break.","HAWKISH\nIt points to tightening."\n'
+        '2,"A sentence with a ""quoted"" word\nand a line break.","HAWKISH\nIt points to tightening."\n'
     ).encode(),
 }
 ANSWER_ROWS = {5768: 3, 78516: 2, 944601: 2}

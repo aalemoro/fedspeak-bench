@@ -72,8 +72,8 @@ def test_sentences_are_matched_by_text_whatever_the_order_and_the_spacing(tmp_pa
     assert [(sentence.id, answer.row) for sentence, answer in pairs] == [("test:0", 1), ("test:1", 0)]
     # "Rates   were left unchanged." in the published file, single spaces in the dataset.
     assert pairs[1][1].text != pairs[1][0].text
-    # The second sentence carries another label in the published file.
-    assert [(sentence.label, answer.label) for sentence, answer in pairs] == [("hawkish", "hawkish"), ("neutral", "dovish")]
+    # Both sentences carry another label in the published file.
+    assert [(sentence.label, answer.label) for sentence, answer in pairs] == [("hawkish", "neutral"), ("neutral", "dovish")]
 
 
 def test_a_text_that_occurs_twice_is_paired_in_order_and_an_unknown_one_is_reported():
@@ -98,7 +98,9 @@ def test_the_command_scores_the_three_splits_and_sets_the_means_beside_the_paper
     assert (status, err) == (0, "")
     assert lines[1] == "(gtfintechlab/fomc-hawkish-dovish at 98646987452b, llm_prompt_test_labels/)"
     assert lines[3].split() == ["classifier", "split", "sentences", "accuracy", "weighted", "F1", "unreadable"]
-    # ChatGPT on 5768: two of three right; on 78516 one reply is not a label.
+    # ChatGPT on 5768: two of three right; on 78516 one reply is not a label; on 944601 both wrong
+    # against the file's own labels and both right against the labels of the dataset.
+    assert lines[6].startswith("ChatGPT-3.5-Turbo, zero-shot      944601          2  0.000 [0.000, 0.658]  0.000 [")
     assert lines[4].startswith("ChatGPT-3.5-Turbo, zero-shot      5768            3  0.667 [0.208, 0.939]  0.556 [")
     assert lines[5].startswith("ChatGPT-3.5-Turbo, zero-shot      78516           2  0.500 ") and lines[5].endswith(" 1")
     assert [line.split()[-1] for line in lines[4:13]] == ["0", "1", "0", "0", "0", "0", "0", "0", "0"]
@@ -108,13 +110,13 @@ def test_the_command_scores_the_three_splits_and_sets_the_means_beside_the_paper
     assert [line.split()[-2:] for line in lines[start + 1 : start + 6]] == [
         ["0.2778", "-"],
         ["-", "0.5165"],
-        ["0.5185", "0.5868"],
-        ["0.2963", "-"],
+        ["0.3519", "0.5868"],
+        ["0.4074", "-"],
         ["-", "0.7113"],
     ]
     assert (
         "Split 944601 is the one on Hugging Face: 2 of its 2 test sentences are in the published file, "
-        "1 of them with another label there." in lines
+        "2 of them with another label there." in lines
     )
     assert "Against the Hugging Face labels, ChatGPT's answers on split 944601 score 1.000 [1.000, 1.000]." in lines
     assert table
@@ -127,7 +129,9 @@ def test_the_command_as_json(capsys, tmp_path, published):
     chatgpt, word_list, majority = document["classifiers"]
     assert chatgpt["name"] == "ChatGPT-3.5-Turbo, zero-shot"
     assert chatgpt["splits"]["78516"]["unreadable"] == 1
-    assert chatgpt["mean_weighted_f1"] == 0.5185
+    assert chatgpt["mean_weighted_f1"] == 0.3519
+    assert word_list["mean_weighted_f1"] == 0.4074
+    assert majority["mean_weighted_f1"] == 0.2778
     assert len(word_list["lexicon_sha256"]) == 64
     assert majority["label"] == {"5768": "dovish", "78516": "hawkish", "944601": "dovish"}
     assert document["paper"]["figures"]["RoBERTa-large, fine-tuned"] == 0.7113
@@ -135,7 +139,7 @@ def test_the_command_as_json(capsys, tmp_path, published):
         "seed": 944601,
         "sentences": 2,
         "found": 2,
-        "with_another_label": 1,
+        "with_another_label": 2,
         "chatgpt_against_its_labels": document["hugging_face_split"]["chatgpt_against_its_labels"],
     }
     assert document["hugging_face_split"]["chatgpt_against_its_labels"]["accuracy"] == 1.0
