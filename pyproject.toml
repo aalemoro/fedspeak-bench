@@ -19,7 +19,11 @@ classifiers = [
     "Topic :: Office/Business :: Financial",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = []
+# The word-list baseline is cbdiff's tone measure. cbdiff is not on PyPI, and
+# the commit is fixed so that the baseline's figures do not move by themselves.
+dependencies = [
+    "cbdiff @ git+https://github.com/aalemoro/central-bank-diff.git@2c0f7bdd61530acc4943af33f0ddf8ae1b38c869",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
