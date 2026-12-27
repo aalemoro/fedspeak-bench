@@ -187,9 +187,27 @@ Majority class: the most frequent label of each split's own test sentences.
 What this shows:
 
 - **The paper's figure for zero-shot ChatGPT is reproduced**: 0.5868 here, 0.5868 in the paper. The replies are the authors'; reading each reply as a label and scoring it is done here.
-- **The word list sits between the paper's two untrained classifiers.** Its mean is 0.574, against 0.5165 for the paper's rule-based dictionary and 0.5868 for zero-shot ChatGPT. ChatGPT is ahead on two splits and the word list on one, and on every split the two intervals overlap. Nothing here separates them; both are well below the fine-tuned model (0.7113).
+- **The word list sits between the paper's two untrained classifiers.** Its mean is 0.574, against 0.5165 for the paper's rule-based dictionary and 0.5868 for zero-shot ChatGPT. ChatGPT is ahead on two splits and the word list on one. The paired comparison below does not separate them on any split; both are well below the fine-tuned model (0.7113).
 - **The split on Hugging Face flatters the word list.** It scores 0.604 there, and 0.557 and 0.561 on the other two. The figure at the top of this page is its best of three.
 - **The two homes of the data disagree on two labels.** All 496 test sentences of the Hugging Face split are in the published file of seed 944601, two of them with another label. The word list scores 0.608 against one set of labels and 0.604 against the other.
+
+Overlapping intervals do not say whether two classifiers differ, because both answered the same sentences and an easy sentence is easy for both. `--paired` draws the sentences again with both answers and gives an interval for the difference itself:
+
+<!-- checked: live -->
+```console
+$ fedspeak-bench published --paired
+Weighted F1 on the same sentences: ChatGPT-3.5-Turbo, zero-shot minus word list (cbdiff 0.1.0)
+
+split   sentences  ChatGPT  word list  difference
+5768          496    0.602      0.557  +0.045 [-0.007, +0.100]
+78516         496    0.570      0.561  +0.009 [-0.045, +0.063]
+944601        496    0.589      0.604  -0.015 [-0.067, +0.039]
+
+Both answer the same sentences, so the sentences are drawn again with both answers (2,000 resamples, seed 0); the intervals are 95% percentile intervals.
+An interval that contains 0 does not separate the two: 0 of 3 splits separate them.
+```
+
+A counted word list of 2026 and a general language model of 2023, asked without examples, cannot be told apart on this task with 496 sentences. That is the bar a model has to clear here to show that it reads Fed language better than counting phrases does.
 
 What to keep in mind:
 
@@ -252,7 +270,7 @@ The document of `baselines` has `sentences` (where they come from, how many, the
 
 **Unreadable answers.** A classifier may fail to give an answer that can be read as one of the three labels. Such an answer is wrong: it stays in every denominator, and its count is printed in the last column. The two baselines always answer, so the column is 0 for now; it is there for the language models.
 
-**The intervals.** For accuracy, the Wilson score interval. For F1, a percentile bootstrap: the answers are drawn again with replacement 2,000 times and the score is recomputed each time. The seed is fixed, so the same input gives the same interval.
+**The intervals.** For accuracy, the Wilson score interval. For F1, a percentile bootstrap: the answers are drawn again with replacement 2,000 times and the score is recomputed each time. The seed is fixed, so the same input gives the same interval. For the difference between two classifiers on the same sentences, the sentences are drawn again together with both answers, and the difference is recomputed each time.
 
 **Reading a reply.** A model answers in prose, so a rule turns its reply into a label, and the rule is part of the measurement. In order: a label word that opens the reply and stands alone (end of the line or punctuation after it) is the answer; otherwise the first line that is not empty, if it names exactly one label; otherwise the whole reply, if it names exactly one; otherwise the reply is unreadable. "Hawkish or neutral" is unreadable. The rule does not understand negation: "Not hawkish." is read as hawkish. It is in `src/fedspeak_bench/answers.py`, with its tests.
 

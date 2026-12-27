@@ -11,7 +11,7 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [x] The answers of ChatGPT that the paper's authors publish sentence by sentence, scored here on their three test splits, so that one published figure is recomputed and not only copied (0.5868, as published)
 - [x] The paper's other two test splits (seeds 5768 and 78516), read from those files, so that the baselines are averaged the way the paper averages
 - [x] The rule that reads a model's reply as a label or as unreadable, with tests on replies written by hand
-- [ ] A paired comparison of two classifiers on the same sentences (bootstrap of the difference), since overlapping intervals do not settle which is better
+- [x] A paired comparison of two classifiers on the same sentences (bootstrap of the difference), since overlapping intervals do not settle which is better
 - [ ] Small open models run locally through Ollama in a workflow started by hand, on a CPU runner: model name, digest, quantisation, prompts and seed recorded with every result
 - [ ] At least two wordings of the prompt for every model; refusals and unreadable answers counted, never dropped
 - [ ] Scores by source (minutes, press conferences, speeches) and by year, where the sample allows it
