@@ -8,8 +8,10 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [x] The sentences of Shah, Paturi and Chava (2023), downloaded at run time from where the authors publish them, checked against a recorded checksum and never committed here (CC BY-NC 4.0)
 - [x] Two baselines: the majority class, and the word list of [cbdiff](https://github.com/aalemoro/central-bank-diff)
 - [x] The baselines beside the figures published in the paper (rule-based, zero-shot ChatGPT, fine-tuned RoBERTa-large), copied from its Table 5, with what differs in data, split and metric written down
-- [ ] The answers of ChatGPT that the paper's authors publish sentence by sentence, scored here on the same 496 sentences, so that one published figure is recomputed and not only copied
-- [ ] The paper's other two test splits (seeds 5768 and 78516), read from the authors' repository, so that the baselines can be averaged the way the paper averages
+- [x] The answers of ChatGPT that the paper's authors publish sentence by sentence, scored here on their three test splits, so that one published figure is recomputed and not only copied (0.5868, as published)
+- [x] The paper's other two test splits (seeds 5768 and 78516), read from those files, so that the baselines are averaged the way the paper averages
+- [x] The rule that reads a model's reply as a label or as unreadable, with tests on replies written by hand
+- [ ] A paired comparison of two classifiers on the same sentences (bootstrap of the difference), since overlapping intervals do not settle which is better
 - [ ] Small open models run locally through Ollama in a workflow started by hand, on a CPU runner: model name, digest, quantisation, prompts and seed recorded with every result
 - [ ] At least two wordings of the prompt for every model; refusals and unreadable answers counted, never dropped
 - [ ] Scores by source (minutes, press conferences, speeches) and by year, where the sample allows it
