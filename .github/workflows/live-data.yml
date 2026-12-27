@@ -25,3 +25,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python .github/scripts/describe_sources.py
+      - name: Install
+        run: pip install .
+      # The log of this job is public and the sentences are CC BY-NC 4.0: the
+      # steps below print counts and scores, never a sentence.
+      - name: Download the sentences, as in the README
+        run: fedspeak-bench fetch
+      - name: A second time, from the cache only
+        run: |
+          fedspeak-bench fetch --offline
+          fedspeak-bench fetch --offline --json
+      - name: Baselines on the test split, as in the README
+        run: |
+          fedspeak-bench baselines
+          fedspeak-bench baselines --by-label
+          fedspeak-bench baselines --json
+      - name: Baselines on the train split and on all sentences
+        run: |
+          fedspeak-bench baselines --split train --by-label
+          fedspeak-bench baselines --split all --by-label
