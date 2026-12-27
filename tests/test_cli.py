@@ -137,6 +137,11 @@ def test_fetch_describes_what_it_holds(capsys, tmp_path, published):
     assert lines[5] == "test       2 sentences: 0 dovish, 1 hawkish, 1 neutral, 2010 to 2022"
     assert "Licence: CC BY-NC 4.0. Non-commercial use only; credit the authors:" in lines
     assert lines[-1].startswith("Shah, Agam, Suvan Paturi, and Sudheer Chava (2023). Trillion Dollar Words")
+    middle = lines.index("gtfintechlab/fomc-hawkish-dovish at commit 98646987452b: ChatGPT's answers to the test sentences")
+    assert lines[middle + 2] == "split 5768       3 sentences: 1 dovish, 1 hawkish, 1 neutral"
+    assert lines[middle + 3].endswith("/llm_prompt_test_labels/chatgpt_lab-manual-split-combine_5768.csv")
+    assert lines[middle + 8] == "split 944601     2 sentences: 1 dovish, 1 hawkish, 0 neutral"
+    assert len(published.asked) == 5
 
 
 def test_fetch_as_json(capsys, tmp_path, published):
@@ -148,6 +153,12 @@ def test_fetch_as_json(capsys, tmp_path, published):
     assert document["splits"]["test"]["address"] == data.address("test")
     assert document["splits"]["train"]["years"] == [1998, 2019]
     assert "10.18653/v1/2023.acl-long.368" in document["citation"]
+    answers = document["published_answers"]
+    assert (answers["repository"], answers["model"]) == ("gtfintechlab/fomc-hawkish-dovish", "ChatGPT-3.5-Turbo, zero-shot")
+    assert answers["splits"]["78516"]["sentences"] == 2
+    assert answers["splits"]["78516"]["address"].startswith(
+        "https://raw.githubusercontent.com/gtfintechlab/fomc-hawkish-dovish/98646987452b326507479cf641571b33814bb73f/"
+    )
 
 
 def test_offline_without_a_cache_fails_with_what_to_do(capsys, tmp_path, published):

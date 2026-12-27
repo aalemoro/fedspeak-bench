@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from . import data
+from . import data, published
+from .answers import read_label
 from .baselines import MajorityClass, WordList, word_list_identity
 from .data import DataError, Sentence
 from .labels import LABELS
@@ -105,6 +106,23 @@ def _parser() -> argparse.ArgumentParser:
     baselines.add_argument("--seed", type=int, default=0, metavar="N", help="seed of the bootstrap (default: 0)")
     baselines.add_argument("--json", action="store_true", help="print JSON instead of text")
     baselines.set_defaults(run=_baselines)
+
+    compare = commands.add_parser(
+        "published",
+        help="recompute the paper's zero-shot ChatGPT figure and score the baselines on its three splits",
+        description=(
+            "Score the answers of ChatGPT-3.5-Turbo that Shah, Paturi and Chava (2023) publish for the test "
+            "sentences of their three splits, and the two baselines on the same sentences; then set the means "
+            "of the three splits beside the paper's Table 5. The files are downloaded on first use."
+        ),
+    )
+    _add_cache_options(compare)
+    compare.add_argument(
+        "--resamples", type=_positive, default=2000, metavar="N", help="bootstrap resamples (default: 2000)"
+    )
+    compare.add_argument("--seed", type=int, default=0, metavar="N", help="seed of the bootstrap (default: 0)")
+    compare.add_argument("--json", action="store_true", help="print JSON instead of text")
+    compare.set_defaults(run=_published)
     return parser
 
 
@@ -133,6 +151,16 @@ def _fetch(args: argparse.Namespace) -> str:
             "labels": data.count_labels(sentences),
             "years": [min(years), max(years)] if years else None,
         }
+    answers = {}
+    for seed in published.SEEDS:
+        rows = published.load(seed, cache_dir, offline=args.offline, refresh=args.refresh)
+        answers[str(seed)] = {
+            "file": str(published.cached_path(seed, cache_dir)),
+            "address": published.address(seed),
+            "sha256": published.FILES[seed][2],
+            "sentences": len(rows),
+            "labels": data.count_labels(rows),
+        }
     if args.json:
         return _json(
             {
@@ -141,12 +169,23 @@ def _fetch(args: argparse.Namespace) -> str:
                 "licence": data.LICENCE,
                 "citation": data.CITATION,
                 "splits": splits,
+                "published_answers": {
+                    "repository": published.REPOSITORY,
+                    "commit": published.COMMIT,
+                    "model": published.MODEL,
+                    "splits": answers,
+                },
             }
         )
     lines = [f"{data.DATASET} at revision {data.REVISION[:12]}", ""]
     for split, held in splits.items():
         years = f", {held['years'][0]} to {held['years'][1]}" if held["years"] else ""
         lines.append(f"{split:<6}{held['sentences']:>6,} sentences: {_label_counts(held['labels'])}{years}")
+        lines.append(f"      {_shown(Path(held['file']))}")
+        lines.append(f"      SHA-256 {held['sha256']} (as recorded)")
+    lines += ["", f"{published.REPOSITORY} at commit {published.COMMIT[:12]}: ChatGPT's answers to the test sentences", ""]
+    for seed, held in answers.items():
+        lines.append(f"split {seed:<7}{held['sentences']:>5,} sentences: {_label_counts(held['labels'])}")
         lines.append(f"      {_shown(Path(held['file']))}")
         lines.append(f"      SHA-256 {held['sha256']} (as recorded)")
     lines += [
@@ -227,6 +266,119 @@ def _baselines(args: argparse.Namespace) -> str:
         f"Majority class: the most frequent label of {basis}.",
         f"Word list: more hawkish than dovish phrases, or the reverse; level or none is neutral. "
         f"No phrase in {silent:,} of {len(sentences):,} sentences (SHA-256 of the list {identity['lexicon_sha256'][:12]}).",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _published(args: argparse.Namespace) -> str:
+    cache = dict(cache_dir=args.cache_dir, offline=args.offline, refresh=args.refresh)
+    settings = dict(resamples=args.resamples, seed=args.seed)
+    word_list = WordList()
+    identity = word_list_identity()
+    names = (published.MODEL, f"word list (cbdiff {identity['cbdiff']})", "majority class")
+    splits: dict[int, list[published.PublishedAnswer]] = {seed: published.load(seed, **cache) for seed in published.SEEDS}
+    scores: dict[str, dict[int, Score]] = {name: {} for name in names}
+    majority: dict[int, str] = {}
+    for seed, answers in splits.items():
+        majority[seed] = MajorityClass.of(answer.label for answer in answers).label
+        scores[names[0]][seed] = score(((answer.label, read_label(answer.reply)) for answer in answers), **settings)
+        scores[names[1]][seed] = score(((answer.label, word_list.classify(answer.text)) for answer in answers), **settings)
+        scores[names[2]][seed] = score(((answer.label, majority[seed]) for answer in answers), **settings)
+    means = {name: sum(result.weighted_f1 for result in by_seed.values()) / len(by_seed) for name, by_seed in scores.items()}
+
+    # The split that is also on Hugging Face: the same sentences, and the same labels?
+    home = published.HUGGING_FACE_SEED
+    test = data.load("test", **cache)
+    pairs, missing = published.match(test, splits[home])
+    relabelled = sum(sentence.label != answer.label for sentence, answer in pairs)
+    with_its_labels = score(((sentence.label, read_label(answer.reply)) for sentence, answer in pairs), **settings) if pairs else None
+
+    if args.json:
+        return _json(
+            {
+                "source": {
+                    "repository": published.REPOSITORY,
+                    "commit": published.COMMIT,
+                    "folder": published.FOLDER,
+                    "files": {str(seed): published.FILES[seed][0] for seed in published.SEEDS},
+                },
+                "classifiers": [
+                    {
+                        "name": name,
+                        **(identity if name.startswith("word list") else {}),
+                        **({"label": majority} if name == "majority class" else {}),
+                        "splits": {str(seed): _score_json(result) for seed, result in scores[name].items()},
+                        "mean_weighted_f1": _rounded(means[name]),
+                    }
+                    for name in names
+                ],
+                "paper": {
+                    "table": "Shah, Paturi and Chava (2023), Table 5, column Combined-S",
+                    "metric": "weighted F1, mean of the three splits",
+                    "figures": published.PAPER_WEIGHTED_F1,
+                },
+                "hugging_face_split": {
+                    "seed": home,
+                    "sentences": len(test),
+                    "found": len(pairs),
+                    "with_another_label": relabelled,
+                    "chatgpt_against_its_labels": _score_json(with_its_labels) if with_its_labels else None,
+                },
+                "intervals": {
+                    "level": 0.95,
+                    "accuracy": "Wilson",
+                    "f1": "bootstrap percentile",
+                    "resamples": args.resamples,
+                    "seed": args.seed,
+                },
+            }
+        )
+
+    shown = {names[2]: f"majority class ({', '.join(sorted(set(majority.values())))})"}
+    width = max(len(shown.get(name, name)) for name in names)
+    lines = [
+        "The test sentences of the paper's three splits, with ChatGPT's answers as its authors publish them",
+        f"({published.REPOSITORY} at {published.COMMIT[:12]}, {published.FOLDER}/)",
+        "",
+        f"{'classifier':<{width}}  {'split':<6}  {'sentences':>9}  {'accuracy':<20}  {'weighted F1':<20}  unreadable",
+    ]
+    for name in names:
+        for seed, result in scores[name].items():
+            lines.append(
+                f"{shown.get(name, name):<{width}}  {seed:<6}  {result.n:>9,}  "
+                f"{_figure(result.accuracy, result.accuracy_interval)}  "
+                f"{_figure(result.weighted_f1, result.weighted_f1_interval)}  {result.unreadable:>10}"
+            )
+    paper = published.PAPER_WEIGHTED_F1
+    table = [
+        (shown[names[2]], means[names[2]], None),
+        ("rule-based", None, paper["rule-based"]),
+        (names[0], means[names[0]], paper[published.MODEL]),
+        (names[1], means[names[1]], None),
+        ("RoBERTa-large, fine-tuned", None, paper["RoBERTa-large, fine-tuned"]),
+    ]
+    width = max(len("weighted F1, mean of the three splits"), *(len(name) for name, _, _ in table))
+    lines += ["", f"{'weighted F1, mean of the three splits':<{width}}  {'here':>6}  {'paper':>6}"]
+    for name, here, there in table:
+        lines.append(
+            f"{name:<{width}}  {(f'{here:.4f}' if here is not None else '-'):>6}  "
+            f"{(f'{there:.4f}' if there is not None else '-'):>6}"
+        )
+    lines += [
+        "",
+        "Paper: Shah, Paturi and Chava (2023), Table 5, column Combined-S.",
+        f"Split {home} is the one on Hugging Face: {len(pairs):,} of its {len(test):,} test sentences are in the "
+        f"published file, {relabelled:,} of them with another label there.",
+    ]
+    if with_its_labels is not None and relabelled:
+        lines.append(
+            f"Against the Hugging Face labels, ChatGPT's answers on split {home} score "
+            f"{_figure(with_its_labels.weighted_f1, with_its_labels.weighted_f1_interval)}."
+        )
+    lines += [
+        f"Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1 ({args.resamples:,} resamples, seed {args.seed}).",
+        "Majority class: the most frequent label of each split's own test sentences.",
         "",
     ]
     return "\n".join(lines)

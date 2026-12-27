@@ -74,7 +74,7 @@ This also installs [cbdiff](https://github.com/aalemoro/central-bank-diff), whos
 
 ## Quick start
 
-Download the sentences. This is done once: about 530 kB in two files, kept in a cache directory.
+Download the sentences, and the answers of ChatGPT that the paper's authors publish for their test sentences. This is done once: about 1.2 MB in five files, kept in a cache directory.
 
 <!-- checked: live -->
 ```console
@@ -87,6 +87,17 @@ train  1,984 sentences: 515 dovish, 492 hawkish, 977 neutral, 1996 to 2022
 test     496 sentences: 135 dovish, 114 hawkish, 247 neutral, 1996 to 2022
       ~/.cache/fedspeak-bench/gtfintechlab/fomc_communication/6b0283f55f0005a6d38d49f271d795c21fccc1a3/test.csv
       SHA-256 c4b6a660a3cd67f940f59b1b77fc4d2f1b99e56c94eaf54b9298a37647ecfbac (as recorded)
+gtfintechlab/fomc-hawkish-dovish at commit 98646987452b: ChatGPT's answers to the test sentences
+
+split 5768     496 sentences: 129 dovish, 122 hawkish, 245 neutral
+      ~/.cache/fedspeak-bench/gtfintechlab/fomc-hawkish-dovish/98646987452b326507479cf641571b33814bb73f/llm_prompt_test_labels/chatgpt_lab-manual-split-combine_5768.csv
+      SHA-256 af18836a0aa6d55496d9e7bb7a4867c4562180bd6c28d2c8bb44f56edf3e6e5d (as recorded)
+split 78516    496 sentences: 129 dovish, 138 hawkish, 229 neutral
+      ~/.cache/fedspeak-bench/gtfintechlab/fomc-hawkish-dovish/98646987452b326507479cf641571b33814bb73f/llm_prompt_test_labels/chatgpt_lab-manual-split-combine_78516.csv
+      SHA-256 85ef13aa2d93e4769f7b5b610561374a1583046a1735b2edede6726c1ad1c883 (as recorded)
+split 944601   496 sentences: 136 dovish, 115 hawkish, 245 neutral
+      ~/.cache/fedspeak-bench/gtfintechlab/fomc-hawkish-dovish/98646987452b326507479cf641571b33814bb73f/llm_prompt_test_labels/chatgpt_lab-manual-split-combine_944601.csv
+      SHA-256 55a29e96a287112ff87b4115ad55474d6a99b7b000d1dbcc9c9129f99fd13f08 (as recorded)
 
 Licence: CC BY-NC 4.0. Non-commercial use only; credit the authors:
 Shah, Agam, Suvan Paturi, and Sudheer Chava (2023). Trillion Dollar Words: A New Financial Dataset, Task & Market Analysis. Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), 6664-6679. doi:10.18653/v1/2023.acl-long.368
@@ -159,8 +170,9 @@ This is one figure beside another, not a replication, and the differences matter
 
 | Command | What it does |
 | --- | --- |
-| `fedspeak-bench fetch` | Downloads the two files of the dataset into the cache, checks their SHA-256 and prints what they hold. |
+| `fedspeak-bench fetch` | Downloads the dataset's two files and the three files of published answers into the cache, checks their SHA-256 and prints what they hold. |
 | `fedspeak-bench baselines` | Scores the majority class and the word list against the human labels. |
+| `fedspeak-bench published` | Scores the answers of ChatGPT that the paper's authors publish, and the two baselines, on the paper's three test splits, and sets the means beside the paper's figures. |
 | `fedspeak-bench --version` | Prints the version. |
 
 Options of `baselines`:
@@ -182,7 +194,7 @@ Options shared by `fetch` and `baselines`:
 | `--offline` | Use the cache only; fail if a file is missing. |
 | `--refresh` | Download again even if a file is cached. |
 
-`fetch` also takes `--json`. Exit status: 0 on success, 1 when the sentences cannot be had or read, 2 on a usage error.
+`fetch` also takes `--json`; `published` takes `--resamples`, `--seed` and `--json`. Exit status: 0 on success, 1 when the sentences cannot be had or read, 2 on a usage error.
 
 ### JSON
 
