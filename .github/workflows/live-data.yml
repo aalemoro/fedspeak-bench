@@ -1,0 +1,27 @@
+name: Live data
+
+# What needs the network and is therefore not part of CI: the dataset as its
+# authors publish it today. Started by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-data
+  cancel-in-progress: false
+
+jobs:
+  dataset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: What the dataset's two homes hold today
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/describe_sources.py
