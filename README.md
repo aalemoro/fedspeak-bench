@@ -87,6 +87,7 @@ train  1,984 sentences: 515 dovish, 492 hawkish, 977 neutral, 1996 to 2022
 test     496 sentences: 135 dovish, 114 hawkish, 247 neutral, 1996 to 2022
       ~/.cache/fedspeak-bench/gtfintechlab/fomc_communication/6b0283f55f0005a6d38d49f271d795c21fccc1a3/test.csv
       SHA-256 c4b6a660a3cd67f940f59b1b77fc4d2f1b99e56c94eaf54b9298a37647ecfbac (as recorded)
+
 gtfintechlab/fomc-hawkish-dovish at commit 98646987452b: ChatGPT's answers to the test sentences
 
 split 5768     496 sentences: 129 dovish, 122 hawkish, 245 neutral
