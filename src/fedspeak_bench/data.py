@@ -110,6 +110,23 @@ def fetch(
     """
     name, _, digest = _file(split)
     path = cached_path(split, default_cache_dir() if cache_dir is None else cache_dir)
+    return fetch_file(address(split), path, digest, offline=offline, refresh=refresh, opener=opener)
+
+
+def fetch_file(
+    url: str,
+    path: Path,
+    digest: str,
+    *,
+    offline: bool = False,
+    refresh: bool = False,
+    opener: Opener | None = None,
+) -> Path:
+    """``path``, after downloading ``url`` to it unless it is there already.
+
+    The file is kept only if its SHA-256 is ``digest``; a file at ``path``
+    with another checksum is refused.
+    """
     if path.exists() and not refresh:
         found = hashlib.sha256(path.read_bytes()).hexdigest()
         if found != digest:
@@ -119,8 +136,9 @@ def fetch(
             )
         return path
     if offline:
-        raise DataError(f"{name} is not in the cache at {path.parent} (run `fedspeak-bench fetch` once, online)")
-    url = address(split)
+        raise DataError(
+            f"{path.name} is not in the cache at {path.parent} (run `fedspeak-bench fetch` once, online)"
+        )
     try:
         body = (opener or _download)(url)
     except OSError as error:
