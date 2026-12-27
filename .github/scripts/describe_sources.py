@@ -53,6 +53,11 @@ def describe_csv(name: str, body: bytes) -> None:
                 f"    {column or '(unnamed)'}: {len(distinct)} distinct values{span}; "
                 f"length in characters {lengths[0]} to {lengths[-1]}, median {lengths[len(lengths) // 2]}"
             )
+            if not numeric:
+                # How the values begin, which tells a reply ("HAWKISH ...") from a sentence.
+                openings = Counter(value.split()[0].strip(".,:;") if value.split() else "" for value in values)
+                print(f"      first words: {dict(openings.most_common(12))}")
+                print(f"      values of more than one line: {sum(chr(10) in value.strip() for value in values)}")
 
 
 def hugging_face() -> None:
@@ -89,6 +94,11 @@ def github() -> None:
         folders[entry["path"].rsplit("/", 1)[0] if "/" in entry["path"] else "."] += 1
         if entry["path"].startswith(("training_data/", "look_ahead_bias/", "llm_prompt_test_labels/")):
             print(f"  {entry['size']:>9} bytes  {entry['path']}")
+        # The answers of ChatGPT that the authors publish for the split-and-combined test sentences.
+        if entry["path"].startswith("llm_prompt_test_labels/") and "split-combine" in entry["path"]:
+            body = get(f"https://raw.githubusercontent.com/{GITHUB_REPOSITORY}/{commit['sha']}/{entry['path']}", token)
+            print(f"  {hashlib.sha256(body).hexdigest()}  {len(body)} bytes  {entry['path']}")
+            describe_csv(entry["path"], body)
     print("files per folder:")
     for folder, count in sorted(folders.items()):
         print(f"  {count:>5}  {folder}")
