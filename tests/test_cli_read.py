@@ -6,7 +6,7 @@ import re
 import pytest
 
 from fedspeak_bench import data, prompts, results
-from fedspeak_bench.cli import main, opening
+from fedspeak_bench.cli import _shown, main, opening
 
 
 def by_keyword(prompt):
@@ -246,7 +246,8 @@ def test_the_leaderboard_lists_the_files_best_first(recorded, ollama_server, cap
     assert set(wordings.values()) == {"-"}
     # The wording that got "hawkish, or perhaps neutral" every time: all 24 unreadable, last.
     assert ranked[-1][1:3] == [ollama_server.model, "definitions"] and ranked[-1][-1] == "24"
-    assert f"Each line is a file of {recorded.as_posix()}" in out
+    # A folder is shown as the reader would type it: under the home directory, as ~/...
+    assert f"Each line is a file of {_shown(recorded)}" in out
 
 
 def test_the_leaderboard_as_json(recorded, capsys):
@@ -289,6 +290,6 @@ def test_recomputing_gives_the_stored_figures_and_catches_a_changed_answer(recor
 
 def test_a_folder_without_results_is_said_so(capsys, tmp_path):
     status, out, err = run(capsys, "leaderboard", "--results", str(tmp_path))
-    assert status == 1 and f"no results files in {tmp_path.as_posix()}" in err
+    assert status == 1 and f"no results files in {_shown(tmp_path)}" in err
     status, out, err = run(capsys, "leaderboard", "--results", str(tmp_path / "missing"))
     assert status == 1 and "no such folder" in err
