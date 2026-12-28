@@ -417,6 +417,23 @@ def _baselines(args: argparse.Namespace) -> str:
     return "\n".join(lines)
 
 
+def processor_name(cpuinfo: str | os.PathLike[str] = "/proc/cpuinfo") -> str | None:
+    """The processor's model, as Linux names it in ``/proc/cpuinfo``, else as Python knows it, else ``None``.
+
+    Kept with a model's answers because the same build of a model, asked the
+    same way at temperature 0, gave other answers on another processor.
+    """
+    try:
+        with open(cpuinfo, encoding="utf-8", errors="replace") as lines:
+            for line in lines:
+                key, _, value = line.partition(":")
+                if key.strip() == "model name" and value.strip():
+                    return " ".join(value.split())
+    except OSError:
+        pass
+    return platform.processor() or None
+
+
 _FIRST_WORD = re.compile(r"[^A-Za-z]*([A-Za-z]+)")
 
 
@@ -508,6 +525,7 @@ def _read(args: argparse.Namespace) -> str:
             "prompt_tokens": sum(reply.prompt_tokens for reply in replies),
             "reply_tokens": sum(reply.reply_tokens for reply in replies),
             "processors": os.cpu_count(),
+            "processor": processor_name(),
             "machine": f"{platform.system()} {platform.machine()}",
             "fedspeak_bench": __version__,
         },

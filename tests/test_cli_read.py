@@ -339,3 +339,29 @@ def test_six_decimals_survive_being_printed_to_three():
         assert f"{_rounded(value, STORED_DIGITS):.3f}" == f"{value:.3f}"
     # What four decimals did to the word list's interval on the test split: 0.575 became 0.576.
     assert f"{_rounded(0.57549, 4):.3f}" == "0.576" and f"{0.57549:.3f}" == "0.575"
+
+
+def test_the_processor_is_named_as_linux_names_it(tmp_path, monkeypatch):
+    from fedspeak_bench import cli
+
+    cpuinfo = tmp_path / "cpuinfo"
+    cpuinfo.write_text(
+        "processor\t: 0\nvendor_id\t: AuthenticAMD\nmodel name\t: AMD EPYC 9V74   80-Core Processor\nmodel name\t: another\n",
+        encoding="utf-8",
+    )
+    assert cli.processor_name(cpuinfo) == "AMD EPYC 9V74 80-Core Processor"
+    # Where there is no such file, what Python knows, or nothing: never an error.
+    monkeypatch.setattr(cli.platform, "processor", lambda: "arm")
+    assert cli.processor_name(tmp_path / "missing") == "arm"
+    monkeypatch.setattr(cli.platform, "processor", lambda: "")
+    assert cli.processor_name(tmp_path / "missing") is None
+    cpuinfo.write_text("processor\t: 0\nmodel name\t:\n", encoding="utf-8")
+    assert cli.processor_name(cpuinfo) is None
+
+
+def test_a_results_file_names_the_processor(ollama_server, capsys, monkeypatch):
+    from fedspeak_bench import cli
+
+    monkeypatch.setattr(cli, "processor_name", lambda: "Some Processor")
+    status, out, _ = run(capsys, "read", "--sample", "--limit", "1", "--model", ollama_server.model, "--host", ollama_server.address, "--json")
+    assert json.loads(out)["run"]["processor"] == "Some Processor"
