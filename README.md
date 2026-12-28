@@ -9,30 +9,42 @@ What do language models make of central-bank language? Two questions, kept apart
 - **Reading.** Given a sentence from an FOMC communication, does a classifier call it hawkish, dovish or neutral the way trained human annotators did?
 - **Remembering.** Given only a meeting date and no text, does a model already know what the FOMC decided? Where it does, a "forecast" of that decision by the same model is recall, not prediction.
 
-The floor for the reading part, on the 496 test sentences of Shah, Paturi and Chava (2023):
+The reading part so far, on the 496 test sentences of Shah, Paturi and Chava (2023): small open models, run on a CPU through [Ollama](https://ollama.com) and each asked in two wordings, beside two baselines that need no model.
 
-<!-- checked: live -->
+<!-- checked: offline -->
 ```console
-$ fedspeak-bench baselines
+$ fedspeak-bench leaderboard
 496 sentences, the test split of gtfintechlab/fomc_communication: 135 dovish, 114 hawkish, 247 neutral
 
-classifier                accuracy              macro F1              weighted F1           unreadable
-majority class (neutral)  0.498 [0.454, 0.542]  0.222 [0.207, 0.234]  0.331 [0.281, 0.379]           0
-word list (cbdiff 0.1.0)  0.619 [0.575, 0.661]  0.574 [0.524, 0.620]  0.608 [0.562, 0.652]           0
+    classifier                wording      accuracy              weighted F1           answers d/h/n  unreadable
+ 1  word list (cbdiff 0.1.0)  -            0.619 [0.575, 0.661]  0.608 [0.562, 0.652]     79/110/307           0
+ 2  qwen2.5:7b                definitions  0.615 [0.571, 0.657]  0.576 [0.525, 0.626]      55/56/385           0
+ 3  gemma3:1b                 definitions  0.500 [0.456, 0.544]  0.432 [0.385, 0.478]      1/198/296           1
+ 4  qwen2.5:0.5b              definitions  0.460 [0.416, 0.504]  0.402 [0.356, 0.448]      182/0/314           0
+ 5  qwen2.5:0.5b              paper        0.421 [0.379, 0.465]  0.358 [0.313, 0.403]      4/149/342           1
+ 6  qwen2.5:1.5b              definitions  0.369 [0.328, 0.412]  0.338 [0.292, 0.384]      370/56/70           0
+ 7  majority class (neutral)  -            0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
+ 8  smollm2:1.7b              definitions  0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
+ 9  llama3.2:1b               definitions  0.230 [0.195, 0.269]  0.090 [0.064, 0.118]        5/491/0           0
+10  llama3.2:1b               paper        0.230 [0.195, 0.269]  0.086 [0.062, 0.113]        0/496/0           0
 
-Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1 (2,000 resamples, seed 0).
-Majority class: the most frequent label of the train split (1,984 sentences).
-Word list: more hawkish than dovish phrases, or the reverse; level or none is neutral. No phrase in 294 of 496 sentences (SHA-256 of the list f4b1a2f18e3b).
+Best weighted F1 first. Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1.
+answers d/h/n: how many sentences got each answer, in the order dovish/hawkish/neutral.
+An unreadable reply names no label, or more than one, and counts as wrong.
+Each line is a file of the package's results folder: it says which build of the model answered, in which wording, with which settings, and holds its answers.
 ```
 
-Any language model scored here has to clear the second line before its score means much. This split happens to be the word list's best of the paper's three: see [Beside the published figures](#beside-the-published-figures), where the paper's figure for zero-shot ChatGPT is also recomputed from the authors' files (0.5868, as published).
+No model run so far is above the word list, which is a list of phrases with no model behind it. The largest, `qwen2.5:7b`, comes close enough that the two are not told apart (0.032 below, interval −0.084 to +0.024 on the same sentences); every smaller model is clearly below. Two models give nearly every sentence one label, whatever it says: look at the `answers` column. And a model's two wordings can land far apart. Not every model has finished both wordings yet; [Local models](#local-models) says what was run, how, and what the table does not show.
+
+Each line is a small file with the model's answers, which anyone with the dataset can score again. This split is the word list's best of the paper's three, and the paper's figure for zero-shot ChatGPT is recomputed from its authors' files (0.5868, as published) under [Beside the published figures](#beside-the-published-figures).
 
 ## Try it
 
-One command to install, one to run. The second needs no network and no dataset: it scores 24 sentences that ship with the package.
+One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard` prints the table above from the results files that ship with the package, and `baselines --sample` scores 24 sentences that ship with it.
 
 ```console
 $ pip install git+https://github.com/aalemoro/fedspeak-bench.git
+$ fedspeak-bench leaderboard
 ```
 
 <!-- checked: offline -->
@@ -57,11 +69,13 @@ Started on 27 December 2026 and under construction. What exists today:
 
 - the labelled sentences, downloaded on first use and checked against recorded checksums;
 - two baselines that need no model: the majority class and a word list;
-- accuracy, macro F1 and weighted F1, each with a 95% interval;
+- accuracy, macro F1 and weighted F1, each with a 95% interval, and a paired comparison of two classifiers on the same sentences;
 - the rule that reads a model's reply as a label, and the replies of ChatGPT that the paper's authors publish, scored with it on the paper's three test splits;
+- `read`, which asks a model of a local Ollama server in one of two wordings, and the first results: six small open models so far, from 0.5 to 7.6 billion parameters, not yet all of them in both wordings;
+- results kept as small files that hold a classifier's answers and can be scored again by anyone who downloads the dataset;
 - text and JSON output, tests, CI on Linux and Windows.
 
-**No language model has been run by this project yet**: the only model answers scored so far are those published with the paper in 2023. The remembering part has not been started. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
+The models run so far are small ones, on a CPU. No hosted model has been run by this project, and the remembering part has not been started. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
 
 ## Install
 
@@ -105,7 +119,7 @@ Licence: CC BY-NC 4.0. Non-commercial use only; credit the authors:
 Shah, Agam, Suvan Paturi, and Sudheer Chava (2023). Trillion Dollar Words: A New Financial Dataset, Task & Market Analysis. Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), 6664-6679. doi:10.18653/v1/2023.acl-long.368
 ```
 
-Score the baselines (the output at the top of this page), then see where each one goes wrong:
+Score the two baselines and see where each one goes wrong:
 
 <!-- checked: live -->
 ```console
@@ -148,6 +162,61 @@ Word list: more hawkish than dovish phrases, or the reverse; level or none is ne
 ```
 
 The outputs on this page that come from the dataset were printed by the `Live data` workflow on 27 December 2026. That workflow runs the commands as written and fails when what they print differs from this page.
+
+## Local models
+
+`read` asks a model held by an [Ollama](https://ollama.com) server on your machine for the label of every sentence, one request a sentence, and scores its replies beside the two baselines. With Ollama installed and running:
+
+```console
+$ ollama pull qwen2.5:1.5b
+$ fedspeak-bench read --model qwen2.5:1.5b --prompt definitions --save my-results
+$ fedspeak-bench leaderboard --results my-results
+```
+
+The first command downloads the model (about 1 GB). The second prints its scores, how far it is from the word list on the same sentences, how its replies begin, and writes a results file. The third lists the files of that folder as a table. Add `--sample` to try the 24 sentences of the package first, or `--limit 40` for the first 40 of the test split. The sentences go to the server on your machine and nowhere else: `read` refuses an address that is not a loopback address.
+
+**Two wordings.** A score belongs to a model and a wording, so every model is asked in both:
+
+- `paper` is the zero-shot prompt of Shah, Paturi and Chava (2023, section 4.4), word for word, with the typeset curly quotation marks written as straight ones. It tells the model to behave like an expert sentence classifier, names the labels in capitals, and asks for the label on the first line and a short explanation on the second. The wording is theirs.
+- `definitions` was written for this project. It says where the sentence comes from, defines the three labels by the policy the sentence points to, and asks for one word.
+
+Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompts), and a results file names its wording by the SHA-256 of that text. `--prompt-file` takes a wording of your own.
+
+**The settings.** Temperature 0, seed 1, at most 48 tokens a reply, through `/api/generate`, which applies the model's own chat template and whatever system prompt its Ollama build carries. The paper allowed ChatGPT 1,000 tokens. Here the reply is cut much sooner: on a CPU the time goes into writing the explanation, and the label is asked for first. A results file counts the replies that were cut.
+
+**What was run.** The `Models` workflow of this repository on 28 December 2026 ([run 52236044426](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426), and [run 52236320896](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236320896) for one job whose download had failed): GitHub-hosted Linux runners with 4 processors and 16 GB of memory, no GPU, Ollama 0.40.26, one job for each model and wording, all 496 test sentences in each. The models are the builds the Ollama library gives for these names. Some jobs of the larger models in the `paper` wording were still running when this was written; their lines are added as they finish.
+
+| Model | Parameters | Quantisation | Digest |
+| --- | --- | --- | --- |
+| `gemma3:1b` | 999.89M | Q4_K_M | `97558784bdc9` |
+| `llama3.2:1b` | 1.2B | Q8_0 | `baf6a787fdff` |
+| `qwen2.5:0.5b` | 494.03M | Q4_K_M | `a8b0c5157701` |
+| `qwen2.5:1.5b` | 1.5B | Q4_K_M | `65ec06548149` |
+| `qwen2.5:7b` | 7.6B | Q4_K_M | `845dbda0ea48` |
+| `smollm2:1.7b` | 1.7B | Q8_0 | `cef4a1e09247` |
+
+| Model | Wording | Weighted F1 | Minus the word list | Replies cut | Seconds | Tokens written |
+| --- | --- | --- | --- | --- | --- | --- |
+| `qwen2.5:7b` | definitions | 0.576 | -0.032 [-0.084, +0.024] | 1 | 660 | 1,203 |
+| `gemma3:1b` | definitions | 0.432 | -0.176 [-0.230, -0.124] | 0 | 653 | 1,447 |
+| `qwen2.5:0.5b` | definitions | 0.402 | -0.207 [-0.261, -0.153] | 0 | 90 | 1,356 |
+| `qwen2.5:0.5b` | paper | 0.358 | -0.250 [-0.307, -0.195] | 372 | 609 | 22,720 |
+| `qwen2.5:1.5b` | definitions | 0.338 | -0.270 [-0.335, -0.207] | 0 | 229 | 1,844 |
+| `smollm2:1.7b` | definitions | 0.331 | -0.277 [-0.329, -0.223] | 0 | 334 | 1,002 |
+| `llama3.2:1b` | definitions | 0.090 | -0.518 [-0.575, -0.461] | 0 | 272 | 1,983 |
+| `llama3.2:1b` | paper | 0.086 | -0.522 [-0.577, -0.465] | 34 | 570 | 5,951 |
+
+**What the table at the top shows.** 
+
+- **The floor holds.** No model so far scores above the word list. For every model but one the paired interval of the difference leaves out 0; `qwen2.5:7b` in the `definitions` wording is 0.032 below, with an interval that contains 0.
+- **One label for everything.** `llama3.2:1b` answers hawkish to 491 of 496 sentences in one wording and to all 496 in the other. `smollm2:1.7b` answers neutral to all 496 in the `definitions` wording, so its score is the majority class's to the last digit. A score of 0.331 can come from reading nothing.
+- **The wording moves the answers.** `qwen2.5:0.5b` never says hawkish in `definitions` (182 dovish, 314 neutral) and almost never says dovish in `paper` (4 dovish, 149 hawkish, 342 neutral). The human labels are 135, 114 and 247.
+- **Larger is not better at this size.** `qwen2.5:1.5b` calls 370 sentences dovish and scores below the model a third of its size. `qwen2.5:7b` errs the other way, with 385 neutral answers.
+- **Low scores are wrong answers, not unread ones.** Two replies in all could not be read as a label.
+- **The explanation is what takes the time.** In the `paper` wording `qwen2.5:0.5b` wrote 22,720 tokens against 1,356 and took 609 seconds against 90; 372 of its 496 replies ran into the limit of 48 tokens, and all but one of the 496 could still be read.
+- **Temperature 0 did not make a run repeatable.** Five combinations of model and wording were run twice that day, because the first run was stopped and started again. Four gave every sentence the same label both times: two on the same model of processor, two on different AMD processors. `qwen2.5:1.5b` in the `definitions` wording gave another label to 40 of the 496 sentences, with the same build, the same seed and the same version of Ollama: weighted F1 0.368 in [one job](https://github.com/aalemoro/fedspeak-bench/actions/runs/52234984039/job/161531194442) and 0.338 in [the other](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426/job/161534508694), the one in the table. The two jobs ran on different processors, an AMD EPYC 9V74 and an Intel Xeon 6975P-C. That is not enough to name the cause: the two pairs that agreed across processors are the two models that give one label to everything, which would hide a small difference. It is enough to say that one run is one draw, and that 0.03 between two models at this size may be the machine.
+
+For scale: zero-shot ChatGPT-3.5-Turbo, asked in May 2023 in the `paper` wording with room for 1,000 tokens, scores 0.589 on these 496 sentences, recomputed from the replies the paper's authors publish (next section). That is also below the word list on this split, and not told apart from it.
 
 ## Beside the published figures
 
@@ -284,6 +353,8 @@ $ fedspeak-bench baselines --sample --json
 $ fedspeak-bench published --json
 ```
 
+`read --json` prints the results file itself, and `leaderboard --json` the tables with, for each line, the file's name, the classifier as the file describes it (for a model: `name`, `digest`, `parameter_size`, `quantization`, `served_by`, the `prompt` with its `sha256`, the `options` sent) and its `score`.
+
 The document of `baselines` has `sentences` (where they come from, how many, the count of each label), `classifiers` (for each: `accuracy`, `macro_f1`, `weighted_f1`, each with its `_interval`, the number of `unreadable` answers, and `by_label` with `gold`, `answered`, `correct`, `precision`, `recall`, `f1`) and `intervals` (level, method, resamples, seed). The word list is named by cbdiff's version and by the SHA-256 of the list. The document of `published` has the same scores per classifier and split, the means, the paper's figures and the comparison of the two sets of labels.
 
 ## How it works
@@ -302,6 +373,8 @@ The document of `baselines` has `sentences` (where they come from, how many, the
 
 **Reading a reply.** A model answers in prose, so a rule turns its reply into a label, and the rule is part of the measurement. In order: a label word that opens the reply and stands alone (end of the line or punctuation after it) is the answer; otherwise the first line that is not empty, if it names exactly one label; otherwise the whole reply, if it names exactly one; otherwise the reply is unreadable. "Hawkish or neutral" is unreadable. The rule does not understand negation: "Not hawkish." is read as hawkish. It is in `src/fedspeak_bench/answers.py`, with its tests.
 
+**Results files.** One JSON file for one classifier on one set of sentences, in [`src/fedspeak_bench/results/`](src/fedspeak_bench/results) for the ones behind the table at the top. It names what answered (for a model: name, digest, parameter size, quantisation, the version of Ollama), how it was asked (the wording and its SHA-256, temperature, seed, limit of tokens), and holds the score, the first words of the replies as counts, and the answers: one character a sentence in the order of the dataset's file, `d`, `h`, `n`, or `?` for an unreadable reply. No sentence, no reply and no human label is in a file, so the files can be published while the dataset stays where its authors put it. `fedspeak-bench leaderboard --recompute` downloads the dataset and scores every file's answers again; it fails if a figure stored in a file is not the one its answers give.
+
 **Majority class.** The most frequent label of the train split (neutral, 977 of 1,984), given as the answer to everything.
 
 **Word list.** [cbdiff](https://github.com/aalemoro/central-bank-diff) counts hawkish and dovish phrases: a term such as "inflation" or "unemployment rate" with a modifier of its topic such as "elevated" or "edged up" in the same clause. The answer is the side with more phrases, and neutral when they are level, which includes finding none.
@@ -317,7 +390,11 @@ A language model that has read the news up to its training cut-off may know what
 
 ## Limitations
 
-- **No model has been run here.** The only language-model answers scored are ChatGPT's of May 2023, as the paper's authors publish them. Running open models locally is the next step.
+- **Small models, on a CPU.** The models run here have between half a billion and a few billion parameters, in the quantised builds the Ollama library gives by default, because that is what a free CI runner without a GPU can run. Nothing here says how a large or a hosted model does. The only answers of a hosted model scored are ChatGPT's of May 2023, as the paper's authors publish them.
+- **Two wordings, and both name the labels in the same order.** Each model is asked in two wordings, and the two scores can be far apart; a third wording would give a third. Both wordings name hawkish first, and a model that leans on the order in which labels are named is not told apart from one that reads every sentence as hawkish. A wording that names the labels in another order is on the roadmap.
+- **Replies cut at 48 tokens.** The paper's wording asks for the label and then an explanation; here the explanation is cut. A model that explains before it answers would be read as unreadable, and each file counts the replies that were cut.
+- **One run a model, and a run is not repeatable to the last answer.** Temperature 0 and a fixed seed, on one version of Ollama and one build of each model, named by its digest. One model run twice that way on two runners gave another label to 40 of 496 sentences (see [Local models](#local-models)); the intervals here do not include that. The same model in another quantisation, or served by other software, is another classifier.
+- **The models may have read the test.** The labelled sentences have been public since 2023, and the FOMC texts they come from for longer. The pages of the Ollama library state no training cut-off for these models, so it cannot be ruled out here that a model saw the sentences with their labels. A good score would not prove that a model reads Fedspeak; a bad one is not explained away by it.
 - **One test split.** 496 sentences give intervals about nine points wide. Differences smaller than that between two classifiers are not findings.
 - **One reference.** "Right" means agreeing with the labels of one team of annotators, who report agreeing with each other on about 91% of the split sentences before resolving their differences. The neutral class is by its definition a mix of "signals both ways" and "not about the policy stance".
 - **Sentences without their context.** A sentence is classified alone. The annotators' guide and the paper's sampling shaped what counts as hawkish; a different guide would give different labels.
@@ -331,9 +408,11 @@ A language model that has read the news up to its training cut-off may know what
 - **Sentences and labels**: Shah, Paturi and Chava (2023), published by the authors as the Hugging Face dataset [`gtfintechlab/fomc_communication`](https://huggingface.co/datasets/gtfintechlab/fomc_communication) under **CC BY-NC 4.0**: non-commercial use, with credit. This repository does not contain or redistribute them. They are downloaded to your machine when you run a command, and the tests use rows written for them. If you use the data, cite the paper.
 - **ChatGPT's replies to the test sentences**: the same authors' repository [`gtfintechlab/fomc-hawkish-dovish`](https://github.com/gtfintechlab/fomc-hawkish-dovish), folder `llm_prompt_test_labels`, read at one fixed commit. The paper states CC BY-NC 4.0 for its data, models and code. Not stored here either.
 - **Word list**: [cbdiff](https://github.com/aalemoro/central-bank-diff), MIT.
+- **Models**: pulled from the [Ollama library](https://ollama.com/library) by whoever runs `read`, each under its publisher's own licence, which its page there states. No model is stored here. The results files hold the answers the models gave and are this project's own, MIT like the code.
+- **The `paper` wording**: the prompt of Shah, Paturi and Chava (2023), section 4.4. The paper is in the ACL Anthology, whose materials from 2016 on are under CC BY 4.0.
 - **Sample sentences** (`src/fedspeak_bench/sample.csv`, `examples/my-sentences.csv`): written for this repository, MIT like the code.
 
-The code sends nothing anywhere. Its only network use is the download of those five files, from huggingface.co and raw.githubusercontent.com.
+The code sends nothing anywhere but to your own machine. Its only use of the network is the download of those five files, from huggingface.co and raw.githubusercontent.com; `read` sends the sentences to the Ollama server on the same machine, and refuses any other address.
 
 ## References
 
@@ -352,7 +431,9 @@ $ pip install -e ".[dev]"
 $ pytest
 ```
 
-The tests need no network. CI runs them, and the commands of this page that work offline, on Linux (Python 3.10 and 3.12) and Windows at every push. The commands that download the dataset are run by the `Live data` workflow, started by hand; it also lists what the dataset's two homes hold, so that a change there is seen.
+The tests need no network and no model: `read` is tested against a stand-in server on 127.0.0.1 that sends answers recorded from a real Ollama. CI runs the tests, and the commands of this page that work offline, on Linux (Python 3.10 and 3.12) and Windows at every push. The commands that download the dataset are run by the `Live data` workflow, started by hand; it also lists what the dataset's two homes hold, so that a change there is seen, and scores every results file of the package again from its answers.
+
+The `Models` workflow, also started by hand, is what runs the models: one job for each model and wording, on a Linux runner. It commits nothing. Each job prints its results file after a line with the file's SHA-256, and the file is copied from the job log into `src/fedspeak_bench/results/` and checked against that line. The jobs' logs are public, so they print answers and scores and never a sentence or a reply.
 
 ## Licence
 

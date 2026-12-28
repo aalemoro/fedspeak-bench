@@ -12,8 +12,12 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [x] The paper's other two test splits (seeds 5768 and 78516), read from those files, so that the baselines are averaged the way the paper averages
 - [x] The rule that reads a model's reply as a label or as unreadable, with tests on replies written by hand
 - [x] A paired comparison of two classifiers on the same sentences (bootstrap of the difference), since overlapping intervals do not settle which is better
-- [ ] Small open models run locally through Ollama in a workflow started by hand, on a CPU runner: model name, digest, quantisation, prompts and seed recorded with every result
-- [ ] At least two wordings of the prompt for every model; refusals and unreadable answers counted, never dropped
+- [x] Small open models run locally through Ollama in a workflow started by hand, on a CPU runner: model name, digest, quantisation, prompts and seed recorded with every result
+- [x] At least two wordings of the prompt for every model; refusals and unreadable answers counted, never dropped
+- [ ] A wording that names the three labels in another order: both wordings name hawkish first, and a small model that answers hawkish to nearly every sentence may be answering the order
+- [ ] The paper's wording with the paper's own limit of 1,000 tokens, on a model small enough to afford it, to see what the cut at 48 tokens costs
+- [ ] The same model in another quantisation, to see how much of a score is the build
+- [ ] Every model run more than once on purpose: at temperature 0 one model gave another label to 40 of 496 sentences on another runner
 - [ ] Scores by source (minutes, press conferences, speeches) and by year, where the sample allows it
 - [ ] Hosted models, only when a key is present as a repository secret
 
@@ -26,7 +30,7 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 
 ## Results and reach
 
-- [ ] Result tables committed as small files of this project's own making (never by a workflow), each with what produced it
+- [x] Result tables committed as small files of this project's own making (never by a workflow), each with what produced it, and scored again from their answers by `leaderboard --recompute`
 - [ ] A static leaderboard page, built from those tables and published with GitHub Pages through artifact deployment
 - [ ] Use from an AI agent: JSON from every command, an MCP server over stdio for the read-only operations, and an Agent Skill
 - [x] A logo, and a README whose shown outputs are compared with the commands (offline ones by the tests, the dataset's by the `Live data` workflow)

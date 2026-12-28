@@ -49,6 +49,10 @@ jobs:
           fedspeak-bench published
           fedspeak-bench published --paired
           fedspeak-bench published --json
+      # The results files that ship with the package: every one scored again
+      # from its answers against the dataset's labels.
+      - name: The package's results, scored again
+        run: fedspeak-bench leaderboard --recompute
       # Every output shown in the README, the dataset's included, against
       # what the commands print now.
       - name: The README's outputs
