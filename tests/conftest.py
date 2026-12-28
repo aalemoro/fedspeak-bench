@@ -74,3 +74,109 @@ def published(monkeypatch):
     # Commands download through this function.
     monkeypatch.setattr(data, "_download", opener)
     return opener
+
+
+# --- A stand-in for Ollama -------------------------------------------------
+
+import json
+import socketserver
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+RECORDED = Path(__file__).parent / "fixtures" / "ollama"
+
+
+class _StandIn(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def server_bind(self):
+        # http.server looks up the name of its own address here, which can
+        # take seconds on a machine without a resolver. Not needed.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+
+
+class OllamaStandIn:
+    """Answers ``/api/version``, ``/api/tags`` and ``/api/generate`` on 127.0.0.1 the way Ollama does.
+
+    The first two return the recorded answers. An answer to
+    ``/api/generate`` is the recorded one with ``response`` replaced by what
+    ``answer(prompt)`` returns; a model that is not in the recorded
+    ``/api/tags`` gets Ollama's own 404. ``requests`` lists what was asked.
+    """
+
+    def __init__(self):
+        self.requests: list[tuple[str, dict | None]] = []
+        self.answer = lambda prompt: "NEUTRAL\nNo change is signalled."
+        self.done_reason = "stop"
+        self.tags = json.loads((RECORDED / "tags.json").read_text(encoding="utf-8"))
+        self._generate = json.loads((RECORDED / "generate.json").read_text(encoding="utf-8"))
+        stand_in = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _send(self, status, document):
+                body = json.dumps(document).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                stand_in.requests.append((self.path, None))
+                if self.path == "/api/version":
+                    self._send(200, json.loads((RECORDED / "version.json").read_text(encoding="utf-8")))
+                elif self.path == "/api/tags":
+                    self._send(200, stand_in.tags)
+                else:
+                    self._send(404, {"error": "not found"})
+
+            def do_POST(self):
+                asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                stand_in.requests.append((self.path, asked))
+                if self.path != "/api/generate":
+                    self._send(404, {"error": "not found"})
+                elif asked["model"] not in {entry["name"] for entry in stand_in.tags["models"]}:
+                    self._send(404, {"error": f"model '{asked['model']}' not found"})
+                else:
+                    self._send(
+                        200,
+                        {
+                            **stand_in._generate,
+                            "model": asked["model"],
+                            "response": stand_in.answer(asked["prompt"]),
+                            "done_reason": stand_in.done_reason,
+                        },
+                    )
+
+        self._server = _StandIn(("127.0.0.1", 0), Handler)
+        self.address = f"127.0.0.1:{self._server.server_address[1]}"
+        self.model = self.tags["models"][0]["name"]
+        self._thread = threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+        self._thread.start()
+
+    @property
+    def prompts(self) -> list[str]:
+        return [asked["prompt"] for path, asked in self.requests if path == "/api/generate"]
+
+    def close(self):
+        self._server.shutdown()
+        self._server.server_close()
+        self._thread.join(timeout=5)
+
+
+@pytest.fixture
+def ollama_server(monkeypatch):
+    # A proxy in the environment must not be asked for a local address.
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.delenv("OLLAMA_HOST", raising=False)
+    server = OllamaStandIn()
+    yield server
+    server.close()
