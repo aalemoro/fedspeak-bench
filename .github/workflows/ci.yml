@@ -57,6 +57,19 @@ jobs:
           fedspeak-bench --help
           fedspeak-bench fetch --help
           fedspeak-bench baselines --help
+          fedspeak-bench read --help
+          fedspeak-bench leaderboard --help
+      # Results files written and read back, scored again from their answers.
+      - name: Results files and the leaderboard they make
+        run: |
+          fedspeak-bench baselines --sample --save "$RUNNER_TEMP/results"
+          fedspeak-bench leaderboard --results "$RUNNER_TEMP/results" --recompute
+          fedspeak-bench leaderboard --results "$RUNNER_TEMP/results" --json
+      - name: Without an Ollama server, read says what to do
+        run: |
+          status=0
+          fedspeak-bench read --sample --model qwen2.5:0.5b --host 127.0.0.1:9 || status=$?
+          test "$status" -eq 1
       - name: Without the dataset in the cache, --offline says what to do
         run: |
           status=0
@@ -77,3 +90,5 @@ jobs:
           cd "$RUNNER_TEMP"
           fedspeak-bench --version
           fedspeak-bench baselines --sample
+          # The wordings are files of the package: an installed copy must hold them.
+          python -c "from fedspeak_bench import prompts; print(*(prompts.load(name).sha256 for name in prompts.NAMES))"
