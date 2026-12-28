@@ -224,20 +224,48 @@ What to keep in mind:
 | `fedspeak-bench fetch` | Downloads the dataset's two files and the three files of published answers into the cache, checks their SHA-256 and prints what they hold. |
 | `fedspeak-bench baselines` | Scores the majority class and the word list against the human labels. |
 | `fedspeak-bench published` | Scores the answers of ChatGPT that the paper's authors publish, and the two baselines, on the paper's three test splits, and sets the means beside the paper's figures. |
+| `fedspeak-bench read` | Asks a model held by an Ollama server on this machine for the label of every sentence, and scores its replies beside the two baselines. |
+| `fedspeak-bench leaderboard` | Prints the recorded results, best first. Without options these are the files that ship with the package: no network and no model needed. |
 | `fedspeak-bench --version` | Prints the version. |
 
-Options of `baselines`:
+Which sentences, for `baselines` and `read`:
 
 | Option | Meaning |
 | --- | --- |
 | `--split test\|train\|all` | Which sentences of the dataset. Default: `test`. |
 | `--file CSV` | Score a file of your own instead (columns `sentence` and `label`; `year` is optional). |
 | `--sample` | Score the 24 sentences that ship with the package. |
-| `--by-label` | Add precision, recall and F1 of each label. |
-| `--resamples N`, `--seed N` | Bootstrap resamples (default 2,000) and seed (default 0) of the F1 intervals. |
-| `--json` | Print JSON instead of text. |
+| `--limit N` | Only the first N of those sentences. |
 
-Options shared by `fetch` and `baselines`:
+Options of `read`:
+
+| Option | Meaning |
+| --- | --- |
+| `--model NAME` | The model, as `ollama list` names it. Required. |
+| `--prompt paper\|definitions` | Which wording of the package to ask in. Default: `paper`. |
+| `--prompt-file FILE` | A wording of your own: a text file with `{sentence}` where the sentence goes. |
+| `--host ADDRESS` | Where Ollama listens. Default: `$OLLAMA_HOST`, else `127.0.0.1:11434`. Only this machine: another address is refused. |
+| `--max-tokens N` | Longest reply, in tokens. Default: 48. |
+| `--model-seed N` | Seed sent with every request. Default: 1. |
+| `--save DIR` | Also write the answers and the score as a results file in DIR. `baselines` takes it too. |
+
+Options of `leaderboard`:
+
+| Option | Meaning |
+| --- | --- |
+| `--results DIR` | Read the results files of DIR instead of the package's. |
+| `--recompute` | Score every file's answers again against the labels of its sentences (the dataset is downloaded on first use) and fail if a stored figure differs. |
+
+Scores and output, for `baselines`, `published` and `read`:
+
+| Option | Meaning |
+| --- | --- |
+| `--by-label` | `baselines` only: add precision, recall and F1 of each label. |
+| `--paired` | `published` only: print instead how far ChatGPT and the word list are apart on the same sentences. |
+| `--resamples N`, `--seed N` | Bootstrap resamples (default 2,000) and seed (default 0) of the F1 intervals. |
+| `--json` | Print JSON instead of text. Every command takes it. |
+
+The cache, for every command that reads the dataset:
 
 | Option | Meaning |
 | --- | --- |
@@ -245,7 +273,7 @@ Options shared by `fetch` and `baselines`:
 | `--offline` | Use the cache only; fail if a file is missing. |
 | `--refresh` | Download again even if a file is cached. |
 
-`fetch` also takes `--json`. `published` takes `--resamples`, `--seed` and `--json`, and `--paired`, which prints instead how far ChatGPT and the word list are apart on the same sentences. Exit status: 0 on success, 1 when the sentences cannot be had or read, 2 on a usage error.
+Exit status: 0 on success; 1 when the sentences cannot be had or read, when Ollama does not answer or does not hold the model, or when a results file does not hold together; 2 on a usage error.
 
 ### JSON
 

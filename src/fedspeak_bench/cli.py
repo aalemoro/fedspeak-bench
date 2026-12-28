@@ -6,18 +6,23 @@ import argparse
 import errno
 import json
 import os
+import re
 import sys
+import time
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from . import data, published
+from . import data, ollama, prompts, published, results
 from .answers import read_label
 from .baselines import MajorityClass, WordList, word_list_identity
 from .data import DataError, Sentence
 from .labels import LABELS
 from .metrics import Difference, Interval, Score, paired_difference, score
+from .ollama import OllamaError
+from .results import ResultError
 
 
 @dataclass(frozen=True)
@@ -28,6 +33,18 @@ class Row:
     score: Score
 
 
+@dataclass(frozen=True)
+class Chosen:
+    """The sentences a command was asked to work on."""
+
+    sentences: list[Sentence]
+    described: str
+    reference: list[Sentence]  # where the majority class is learnt
+    basis: str
+    source: dict[str, object]
+    of: int  # how many there are before --limit
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
@@ -36,7 +53,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     try:
         text = args.run(args)
-    except DataError as error:
+    except (DataError, OllamaError, ResultError) as error:
         print(f"fedspeak-bench: {error}", file=sys.stderr)
         return 1
     try:
@@ -80,32 +97,89 @@ def _parser() -> argparse.ArgumentParser:
             "Without --file or --sample, the sentences are a split of the dataset, downloaded on first use."
         ),
     )
-    source = baselines.add_mutually_exclusive_group()
-    source.add_argument(
-        "--split",
-        choices=(*data.SPLITS, "all"),
-        default="test",
-        help="which sentences of the dataset (default: test, the 496 the paper's models are tested on)",
-    )
-    source.add_argument(
-        "--file",
-        type=Path,
-        metavar="CSV",
-        help="score a file of your own instead: columns `sentence` and `label` (0, 1, 2 or the word)",
-    )
-    source.add_argument(
-        "--sample",
-        action="store_true",
-        help="score the 24 sentences that ship with the package: written for it, not part of the dataset",
-    )
+    _add_sentence_options(baselines)
     _add_cache_options(baselines)
     baselines.add_argument("--by-label", action="store_true", help="add precision, recall and F1 of each label")
     baselines.add_argument(
         "--resamples", type=_positive, default=2000, metavar="N", help="bootstrap resamples (default: 2000)"
     )
     baselines.add_argument("--seed", type=int, default=0, metavar="N", help="seed of the bootstrap (default: 0)")
+    baselines.add_argument(
+        "--save",
+        type=Path,
+        metavar="DIR",
+        help="also write each baseline's answers and score as a results file in DIR",
+    )
     baselines.add_argument("--json", action="store_true", help="print JSON instead of text")
     baselines.set_defaults(run=_baselines)
+
+    read = commands.add_parser(
+        "read",
+        help="ask a local model for the label of every sentence and score its answers",
+        description=(
+            "Ask a model held by an Ollama server on this machine for the label of every sentence, one request a "
+            "sentence, at temperature 0, and score its replies against the human labels, beside the two baselines. "
+            "A reply that names no label, or more than one, is unreadable and counts as wrong. "
+            "Without --file or --sample, the sentences are a split of the dataset, downloaded on first use."
+        ),
+    )
+    read.add_argument("--model", required=True, metavar="NAME", help="the model, as `ollama list` names it")
+    wording = read.add_mutually_exclusive_group()
+    wording.add_argument(
+        "--prompt",
+        choices=prompts.NAMES,
+        default=prompts.NAMES[0],
+        help="which wording of the package to ask in (default: paper, the prompt of Shah, Paturi and Chava)",
+    )
+    wording.add_argument(
+        "--prompt-file",
+        type=Path,
+        metavar="FILE",
+        help="a wording of your own: a text file with {sentence} where the sentence goes",
+    )
+    _add_sentence_options(read)
+    read.add_argument(
+        "--host",
+        metavar="ADDRESS",
+        help=f"where Ollama listens; this machine only (default: $OLLAMA_HOST, else {ollama.DEFAULT_ADDRESS})",
+    )
+    read.add_argument(
+        "--max-tokens", type=_positive, default=48, metavar="N", help="longest reply, in tokens (default: 48)"
+    )
+    read.add_argument(
+        "--model-seed", type=int, default=1, metavar="N", help="seed sent with every request (default: 1)"
+    )
+    _add_cache_options(read)
+    read.add_argument(
+        "--resamples", type=_positive, default=2000, metavar="N", help="bootstrap resamples (default: 2000)"
+    )
+    read.add_argument("--seed", type=int, default=0, metavar="N", help="seed of the bootstrap (default: 0)")
+    read.add_argument(
+        "--save", type=Path, metavar="DIR", help="also write the answers and the score as a results file in DIR"
+    )
+    read.add_argument("--json", action="store_true", help="print the results file as JSON instead of text")
+    read.set_defaults(run=_read)
+
+    board = commands.add_parser(
+        "leaderboard",
+        help="the results recorded so far, best first",
+        description=(
+            "Print the recorded results, one table for each set of sentences, by weighted F1. "
+            "Without --results, these are the files that ship with the package: no network, no model needed."
+        ),
+    )
+    board.add_argument(
+        "--results", type=Path, metavar="DIR", help="read the results files of DIR instead of the package's"
+    )
+    board.add_argument(
+        "--recompute",
+        action="store_true",
+        help="score every file's answers again against the dataset's labels (downloaded on first use) "
+        "and fail if a stored figure differs",
+    )
+    _add_cache_options(board)
+    board.add_argument("--json", action="store_true", help="print JSON instead of text")
+    board.set_defaults(run=_leaderboard)
 
     compare = commands.add_parser(
         "published",
@@ -129,6 +203,28 @@ def _parser() -> argparse.ArgumentParser:
     compare.add_argument("--json", action="store_true", help="print JSON instead of text (it holds both tables)")
     compare.set_defaults(run=_published)
     return parser
+
+
+def _add_sentence_options(parser: argparse.ArgumentParser) -> None:
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--split",
+        choices=(*data.SPLITS, "all"),
+        default="test",
+        help="which sentences of the dataset (default: test, the 496 the paper's models are tested on)",
+    )
+    source.add_argument(
+        "--file",
+        type=Path,
+        metavar="CSV",
+        help="score a file of your own instead: columns `sentence` and `label` (0, 1, 2 or the word)",
+    )
+    source.add_argument(
+        "--sample",
+        action="store_true",
+        help="score the 24 sentences that ship with the package: written for it, not part of the dataset",
+    )
+    parser.add_argument("--limit", type=_positive, metavar="N", help="only the first N of those sentences")
 
 
 def _add_cache_options(parser: argparse.ArgumentParser) -> None:
@@ -202,12 +298,13 @@ def _fetch(args: argparse.Namespace) -> str:
     return "\n".join(lines)
 
 
-def _baselines(args: argparse.Namespace) -> str:
+def _choose(args: argparse.Namespace) -> Chosen:
+    """The sentences the options name, and where the majority class is learnt for them."""
     if args.sample:
         sentences = data.sample()
         described = f"{len(sentences):,} sample sentences written for fedspeak-bench (not from the dataset)"
         reference, basis = sentences, "these same sentences"
-        source = {"sample": True}
+        source: dict[str, object] = {"sample": True}
     elif args.file is not None:
         sentences = data.read_csv(args.file)
         described = f"{len(sentences):,} sentences from {_shown(args.file)}"
@@ -222,24 +319,71 @@ def _baselines(args: argparse.Namespace) -> str:
         described = f"{len(sentences):,} sentences, {which} of {data.DATASET}"
         reference, basis = train, f"the train split ({len(train):,} sentences)"
         source = {"dataset": data.DATASET, "revision": data.REVISION, "split": args.split}
+    of = len(sentences)
+    limit = args.limit
+    if limit is not None and limit < of:
+        sentences = sentences[:limit]
+        described = f"the first {limit:,} of {described}"
+    return Chosen(sentences, described, reference, basis, source, of)
 
-    majority = MajorityClass.of(sentence.label for sentence in reference)
+
+def _sentences_part(chosen: Chosen) -> dict[str, object]:
+    """How a results file names its sentences: never a path of this machine, never a label."""
+    source = dict(chosen.source)
+    if "file" in source:
+        name = Path(str(source["file"]))
+        source = {"file": name.name, "split": name.stem}
+    elif source.get("sample"):
+        source["split"] = "sample"
+    return {**source, "n": len(chosen.sentences), "of": chosen.of}
+
+
+def _intervals(level: float, resamples: int, seed: int) -> dict[str, object]:
+    return {"level": level, "accuracy": "Wilson", "f1": "bootstrap percentile", "resamples": resamples, "seed": seed}
+
+
+def _baselines(args: argparse.Namespace) -> str:
+    chosen = _choose(args)
+    sentences, described, basis, source = chosen.sentences, chosen.described, chosen.basis, chosen.source
+
+    majority = MajorityClass.of(sentence.label for sentence in chosen.reference)
     word_list = WordList()
     identity = word_list_identity()
     settings = dict(resamples=args.resamples, seed=args.seed)
+    answers = (
+        [majority.classify(sentence.text) for sentence in sentences],
+        [word_list.classify(sentence.text) for sentence in sentences],
+    )
+    gold = [sentence.label for sentence in sentences]
     rows = [
-        Row(
-            f"majority class ({majority.label})",
-            score(((sentence.label, majority.classify(sentence.text)) for sentence in sentences), **settings),
-        ),
-        Row(
-            f"word list (cbdiff {identity['cbdiff']})",
-            score(((sentence.label, word_list.classify(sentence.text)) for sentence in sentences), **settings),
-        ),
+        Row(f"majority class ({majority.label})", score(zip(gold, answers[0]), **settings)),
+        Row(f"word list (cbdiff {identity['cbdiff']})", score(zip(gold, answers[1]), **settings)),
     ]
     # Sentences in which the list knows no phrase: answered neutral for want of anything to count.
     silent = sum(not word_list.phrases(sentence.text) for sentence in sentences)
     counts = data.count_labels(sentences)
+
+    saved = []
+    if args.save is not None:
+        described_as = (
+            {"kind": "baseline", "name": "majority class", "label": majority.label, "learnt_from": basis},
+            {"kind": "baseline", "name": "word list", **identity, "without_phrases": silent},
+        )
+        for classifier, given, row in zip(described_as, answers, rows):
+            saved.append(
+                results.write(
+                    args.save,
+                    {
+                        "schema": results.SCHEMA,
+                        "task": results.TASK,
+                        "classifier": classifier,
+                        "sentences": _sentences_part(chosen),
+                        "answers": results.encode(given),
+                        "score": _score_json(row.score),
+                        "intervals": _intervals(row.score.level, args.resamples, args.seed),
+                    },
+                )
+            )
 
     if args.json:
         return _json(
@@ -249,13 +393,8 @@ def _baselines(args: argparse.Namespace) -> str:
                     {"name": "majority class", "label": majority.label, "learnt_from": basis, **_score_json(rows[0].score)},
                     {"name": "word list", **identity, "without_phrases": silent, **_score_json(rows[1].score)},
                 ],
-                "intervals": {
-                    "level": rows[0].score.level,
-                    "accuracy": "Wilson",
-                    "f1": "bootstrap percentile",
-                    "resamples": args.resamples,
-                    "seed": args.seed,
-                },
+                "intervals": _intervals(rows[0].score.level, args.resamples, args.seed),
+                **({"saved": [path.as_posix() for path in saved]} if saved else {}),
             }
         )
 
@@ -271,9 +410,267 @@ def _baselines(args: argparse.Namespace) -> str:
         f"Majority class: the most frequent label of {basis}.",
         f"Word list: more hawkish than dovish phrases, or the reverse; level or none is neutral. "
         f"No phrase in {silent:,} of {len(sentences):,} sentences (SHA-256 of the list {identity['lexicon_sha256'][:12]}).",
+        *(f"wrote {path.as_posix()}" for path in saved),
         "",
     ]
     return "\n".join(lines)
+
+
+_FIRST_WORD = re.compile(r"[^A-Za-z]*([A-Za-z]+)")
+
+
+def opening(reply: str) -> str:
+    """The first word of a reply in lower case, or what stands in for it when there is none."""
+    if not reply.strip():
+        return "(empty)"
+    word = _FIRST_WORD.match(reply)
+    return word.group(1).lower() if word else "(no word)"
+
+
+def _openings(replies: Sequence[str], most: int = 8) -> dict[str, int]:
+    """How the replies begin: the most frequent first words, the rest as "(other)"."""
+    counted = Counter(opening(reply) for reply in replies).most_common()
+    kept = dict(counted[:most])
+    rest = sum(count for _, count in counted[most:])
+    if rest:
+        kept["(other)"] = rest
+    return kept
+
+
+def _read(args: argparse.Namespace) -> str:
+    try:
+        prompt = prompts.from_file(args.prompt_file) if args.prompt_file is not None else prompts.load(args.prompt)
+    except ValueError as error:
+        raise DataError(str(error)) from None
+    chosen = _choose(args)
+    sentences = chosen.sentences
+    client = ollama.Client(args.host)
+    version = client.version()
+    model = client.model(args.model)
+
+    replies: list[ollama.Reply] = []
+    started = time.monotonic()
+    for number, sentence in enumerate(sentences, 1):
+        replies.append(
+            client.generate(model.name, prompt.fill(sentence.text), seed=args.model_seed, max_tokens=args.max_tokens)
+        )
+        if number % 50 == 0 or number == len(sentences):
+            print(f"{number:,} of {len(sentences):,} sentences, {time.monotonic() - started:,.0f} s", file=sys.stderr, flush=True)
+    seconds = time.monotonic() - started
+
+    gold = [sentence.label for sentence in sentences]
+    given = [read_label(reply.text) for reply in replies]
+    majority = MajorityClass.of(sentence.label for sentence in chosen.reference)
+    word_list = WordList()
+    identity = word_list_identity()
+    listed = [word_list.classify(sentence.text) for sentence in sentences]
+    settings = dict(resamples=args.resamples, seed=args.seed)
+    rows = [
+        Row(f"{model.name}, {prompt.name}", score(zip(gold, given), **settings)),
+        Row(f"word list (cbdiff {identity['cbdiff']})", score(zip(gold, listed), **settings)),
+        Row(f"majority class ({majority.label})", score(zip(gold, (majority.label for _ in gold)), **settings)),
+    ]
+    apart = paired_difference(zip(gold, given, listed), **settings)
+    openings = _openings([reply.text for reply in replies])
+    cut = sum(reply.cut for reply in replies)
+    document = {
+        "schema": results.SCHEMA,
+        "task": results.TASK,
+        "classifier": {
+            "kind": "model",
+            "name": model.name,
+            "digest": model.digest,
+            "family": model.family,
+            "parameter_size": model.parameter_size,
+            "quantization": model.quantization,
+            "format": model.format,
+            "served_by": f"Ollama {version}",
+            "prompt": {"name": prompt.name, "sha256": prompt.sha256, "credit": prompt.credit},
+            "options": {"temperature": 0, "seed": args.model_seed, "num_predict": args.max_tokens},
+        },
+        "sentences": _sentences_part(chosen),
+        "answers": results.encode(given),
+        "score": _score_json(rows[0].score),
+        "intervals": _intervals(rows[0].score.level, args.resamples, args.seed),
+        "replies": {"openings": openings, "cut_at_the_limit": cut},
+        "against_word_list": {
+            "statistic": "weighted F1",
+            **identity,
+            "word_list": _rounded(apart.second),
+            "difference": _rounded(apart.value),
+            "interval": _pair(apart.interval),
+            "separates": apart.separates,
+        },
+        "run": {
+            "date": time.strftime("%Y-%m-%d", time.gmtime()),
+            "seconds": round(seconds, 1),
+            "prompt_tokens": sum(reply.prompt_tokens for reply in replies),
+            "reply_tokens": sum(reply.reply_tokens for reply in replies),
+            "fedspeak_bench": __version__,
+        },
+    }
+    saved = results.write(args.save, document) if args.save is not None else None
+    if args.json:
+        return _json(document)
+
+    verdict = "the interval leaves out 0" if apart.separates else "the interval contains 0, so the two are not told apart"
+    lines = [
+        f"{model.name} ({model.described()}) through Ollama {version} at {client.endpoint}",
+        f"wording \"{prompt.name}\" ({prompt.credit}; SHA-256 {prompt.sha256[:12]}), temperature 0, "
+        f"seed {args.model_seed}, at most {args.max_tokens} tokens a reply",
+        f"{chosen.described}: {_label_counts(data.count_labels(sentences))}",
+        "",
+        *render_table(rows),
+        "",
+        f"Weighted F1 of {model.name} minus the word list, on the same sentences: "
+        f"{apart.value:+.3f} [{apart.interval.low:+.3f}, {apart.interval.high:+.3f}]: {verdict}.",
+        f"Replies begin with: {', '.join(f'{word} {count:,}' for word, count in openings.items())}. "
+        f"Cut at the limit of tokens: {cut:,}.",
+        f"Unreadable replies count as wrong. Intervals: {rows[0].score.level:.0%}; Wilson for accuracy, "
+        f"bootstrap percentile for F1 ({args.resamples:,} resamples, seed {args.seed}).",
+        f"{seconds:,.0f} s for {len(sentences):,} requests: "
+        f"{document['run']['prompt_tokens']:,} tokens read, {document['run']['reply_tokens']:,} written.",
+        *([f"wrote {saved.as_posix()}"] if saved is not None else []),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _described_sentences(part: dict[str, object]) -> str:
+    """A results file's sentences in words."""
+    n, of = part["n"], part.get("of") or part["n"]
+    if part.get("sample"):
+        text = f"{of:,} sample sentences written for fedspeak-bench (not from the dataset)"
+    elif part.get("dataset"):
+        which = "both splits" if part.get("split") == "all" else f"the {part.get('split')} split"
+        text = f"{of:,} sentences, {which} of {part['dataset']}"
+    else:
+        text = f"{of:,} sentences from {part.get('file', 'a file')}"
+    return f"the first {n:,} of {text}" if n != of else text
+
+
+def _classifier_name(classifier: dict[str, object]) -> str:
+    name = str(classifier["name"])
+    if classifier["kind"] == "baseline":
+        if classifier.get("cbdiff"):
+            return f"{name} (cbdiff {classifier['cbdiff']})"
+        if classifier.get("label"):
+            return f"{name} ({classifier['label']})"
+    return name
+
+
+def _recomputed(document: dict[str, object], cache: dict[str, object]) -> dict[str, object] | None:
+    """The score of a file's answers against the labels of its sentences, or ``None`` when those cannot be had."""
+    part = document["sentences"]
+    if part.get("sample"):
+        sentences = data.sample()
+    elif part.get("dataset") == data.DATASET and part.get("revision") == data.REVISION:
+        wanted = data.SPLITS if part.get("split") == "all" else (part.get("split"),)
+        sentences = [sentence for split in wanted for sentence in data.load(split, **cache)]
+    else:
+        return None
+    answers = results.decode(document["answers"])
+    if len(answers) > len(sentences):
+        raise DataError(f"{len(answers)} answers for {len(sentences)} sentences")
+    held = document.get("intervals") or {}
+    again = score(
+        ((sentence.label, answer) for sentence, answer in zip(sentences, answers)),
+        resamples=int(held.get("resamples", 2000)),
+        seed=int(held.get("seed", 0)),
+    )
+    return _score_json(again)
+
+
+def _leaderboard(args: argparse.Namespace) -> str:
+    documents = results.load_all(args.results)
+    where = _shown(args.results) if args.results is not None else "the package's results folder"
+    if not documents:
+        raise DataError(f"no results files in {where}")
+
+    checked: list[str] = []
+    if args.recompute:
+        cache = dict(cache_dir=args.cache_dir, offline=args.offline, refresh=args.refresh)
+        differing = []
+        for document in documents:
+            again = _recomputed(document, cache)
+            if again is None:
+                continue
+            checked.append(results.file_name(document))
+            if again != document["score"]:
+                differing.append(results.file_name(document))
+        if differing:
+            raise DataError(
+                "the answers of these files do not give the figures stored beside them: " + ", ".join(differing)
+            )
+
+    groups: dict[str, list[dict[str, object]]] = {}
+    for document in documents:
+        groups.setdefault(_described_sentences(document["sentences"]), []).append(document)
+    tables = []
+    for title, members in sorted(groups.items(), key=lambda group: -group[1][0]["sentences"]["n"]):
+        members.sort(key=lambda held: (-held["score"]["weighted_f1"], _classifier_name(held["classifier"])))
+        tables.append((title, members))
+
+    if args.json:
+        return _json(
+            {
+                "results": where,
+                "tables": [
+                    {
+                        "sentences": members[0]["sentences"],
+                        "rows": [
+                            {
+                                "rank": rank,
+                                "file": results.file_name(held),
+                                "classifier": held["classifier"],
+                                "score": held["score"],
+                                **({"against_word_list": held["against_word_list"]} if "against_word_list" in held else {}),
+                            }
+                            for rank, held in enumerate(members, 1)
+                        ],
+                    }
+                    for _, members in tables
+                ],
+                **({"recomputed": checked} if args.recompute else {}),
+            }
+        )
+
+    lines: list[str] = []
+    for title, members in tables:
+        names = [_classifier_name(held["classifier"]) for held in members]
+        wordings = [str((held["classifier"].get("prompt") or {}).get("name", "-")) for held in members]
+        wide = max(len("classifier"), *(len(name) for name in names))
+        ask = max(len("wording"), *(len(wording) for wording in wordings))
+        lines += [
+            title[0].upper() + title[1:],
+            "",
+            f"    {'classifier':<{wide}}  {'wording':<{ask}}  {'accuracy':<20}  {'weighted F1':<20}  unreadable",
+        ]
+        for rank, (held, name, wording) in enumerate(zip(members, names, wordings), 1):
+            figures = held["score"]
+            lines.append(
+                f"{rank:>2}  {name:<{wide}}  {wording:<{ask}}  "
+                f"{_stored(figures['accuracy'], figures['accuracy_interval'])}  "
+                f"{_stored(figures['weighted_f1'], figures['weighted_f1_interval'])}  {figures['unreadable']:>10}"
+            )
+        lines.append("")
+    lines += [
+        "Best weighted F1 first. Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1.",
+        "An unreadable reply names no label, or more than one, and counts as wrong.",
+        f"Each line is a file of {where}: it says which build of the model answered, in which wording, "
+        "with which settings, and holds its answers.",
+    ]
+    if args.recompute:
+        lines.append(
+            f"Scored again from the answers and the labels of the sentences: {len(checked)} of {len(documents)} files, "
+            "each with the figures stored in it."
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _stored(value: float, interval: Sequence[float]) -> str:
+    return f"{value:.3f} [{interval[0]:.3f}, {interval[1]:.3f}]"
 
 
 def _published(args: argparse.Namespace) -> str:
