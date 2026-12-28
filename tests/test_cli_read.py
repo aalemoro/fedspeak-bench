@@ -83,6 +83,9 @@ def test_the_saved_file_holds_the_answers_and_nothing_of_the_sentences(ollama_se
         "name": "definitions", "sha256": prompts.load("definitions").sha256, "credit": "written for fedspeak-bench",
     }  # fmt: skip
     assert held["classifier"]["options"] == {"temperature": 0, "seed": 5, "num_predict": 8}
+    # What the file says was sent is what was sent.
+    sent = [asked["options"] for path, asked in ollama_server.requests if path == "/api/generate"]
+    assert sent == [{"seed": 5, "temperature": 0.0, "num_predict": 8}] * 24
     assert held["sentences"] == {"sample": True, "split": "sample", "n": 24, "of": 24}
     assert held["answers"] == results.encode(
         [by_keyword("Sentence: " + sentence.text).split("\n")[0].lower() for sentence in data.sample()]
@@ -96,6 +99,21 @@ def test_the_saved_file_holds_the_answers_and_nothing_of_the_sentences(ollama_se
         assert sentence.text not in text and sentence.text[:30] not in text
     assert re.findall(r'"[dhn?]{24}"', text) == [f'"{held["answers"]}"']
     assert results.encode(sentence.label for sentence in data.sample()) not in text
+
+
+def test_the_difference_from_the_word_list_is_the_models_score_minus_the_lists(ollama_server, capsys):
+    ollama_server.answer = by_keyword
+    status, out, _ = run(capsys, "read", "--sample", "--model", ollama_server.model, "--host", ollama_server.address, "--json")
+    held = json.loads(out)
+    status, plain, _ = run(capsys, "baselines", "--sample", "--json")
+    word_list = {one["name"]: one for one in json.loads(plain)["classifiers"]}["word list"]["weighted_f1"]
+    apart = held["against_word_list"]
+    assert apart["word_list"] == word_list
+    # The keyword stand-in is worse than the list on these sentences, and the sign says so.
+    assert apart["difference"] == pytest.approx(held["score"]["weighted_f1"] - word_list, abs=1.1e-4)
+    assert apart["difference"] < 0
+    assert apart["interval"][0] <= apart["difference"] <= apart["interval"][1]
+    assert apart["separates"] is (apart["interval"][1] < 0)
 
 
 def test_json_is_the_results_file(ollama_server, capsys, tmp_path):
