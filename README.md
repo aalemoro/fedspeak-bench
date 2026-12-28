@@ -26,8 +26,9 @@ $ fedspeak-bench leaderboard
  7  qwen2.5:1.5b              definitions  0.369 [0.328, 0.412]  0.338 [0.292, 0.384]      370/56/70           0
  8  majority class (neutral)  -            0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
  9  smollm2:1.7b              definitions  0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
-10  llama3.2:1b               definitions  0.230 [0.195, 0.269]  0.090 [0.064, 0.118]        5/491/0           0
-11  llama3.2:1b               paper        0.230 [0.195, 0.269]  0.086 [0.062, 0.113]        0/496/0           0
+10  gemma3:1b                 paper        0.276 [0.239, 0.317]  0.193 [0.151, 0.234]      30/441/25           0
+11  llama3.2:1b               definitions  0.230 [0.195, 0.269]  0.090 [0.064, 0.118]        5/491/0           0
+12  llama3.2:1b               paper        0.230 [0.195, 0.269]  0.086 [0.062, 0.113]        0/496/0           0
 
 Best weighted F1 first. Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1.
 answers d/h/n: how many sentences got each answer, in the order dovish/hawkish/neutral.
@@ -206,6 +207,7 @@ Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompt
 | `qwen2.5:0.5b` | paper | 0.358 | -0.250 [-0.307, -0.195] | 372 | 609 | 22,720 |
 | `qwen2.5:1.5b` | definitions | 0.338 | -0.270 [-0.335, -0.207] | 0 | 229 | 1,844 |
 | `smollm2:1.7b` | definitions | 0.331 | -0.277 [-0.329, -0.223] | 0 | 334 | 1,002 |
+| `gemma3:1b` | paper | 0.193 | -0.415 [-0.476, -0.355] | 42 | 1,130 | 17,842 |
 | `llama3.2:1b` | definitions | 0.090 | -0.518 [-0.575, -0.461] | 0 | 272 | 1,983 |
 | `llama3.2:1b` | paper | 0.086 | -0.522 [-0.577, -0.465] | 34 | 570 | 5,951 |
 
@@ -213,7 +215,7 @@ Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompt
 
 - **The floor holds.** No model so far scores above the word list. `qwen2.5:7b` and `llama3.2:3b` in the `definitions` wording are 0.032 and 0.055 below it, with paired intervals that contain 0, the second one barely (−0.112 to +0.004). For every other model the interval leaves out 0.
 - **One label for everything.** `llama3.2:1b` answers hawkish to 491 of 496 sentences in one wording and to all 496 in the other. `smollm2:1.7b` answers neutral to all 496 in the `definitions` wording, so its score is the majority class's to the last digit. A score of 0.331 can come from reading nothing.
-- **The wording moves the answers.** `qwen2.5:0.5b` never says hawkish in `definitions` (182 dovish, 314 neutral) and almost never says dovish in `paper` (4 dovish, 149 hawkish, 342 neutral). The human labels are 135, 114 and 247.
+- **The wording moves the answers.** `gemma3:1b` scores 0.432 in `definitions` and 0.193 in `paper`, where it calls 441 of the 496 sentences hawkish against 198. `qwen2.5:0.5b` never says hawkish in `definitions` (182 dovish, 314 neutral) and almost never says dovish in `paper` (4 dovish, 149 hawkish, 342 neutral). The human labels are 135, 114 and 247. The `paper` wording names hawkish first and in capitals; whether that is what these small models follow is an open item of the roadmap, not a finding.
 - **Size helps only from a few billion parameters.** The two largest models are the two best. Below them size does not order the scores: `qwen2.5:1.5b` calls 370 sentences dovish and scores below the model a third of its size. Even the best, `qwen2.5:7b`, answers neutral 385 times where 247 sentences are.
 - **Low scores are wrong answers, not unread ones.** Two replies in all could not be read as a label.
 - **The explanation is what takes the time.** In the `paper` wording `qwen2.5:0.5b` wrote 22,720 tokens against 1,356 and took 609 seconds against 90; 372 of its 496 replies ran into the limit of 48 tokens, and all but one of the 496 could still be read.
