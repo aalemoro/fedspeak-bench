@@ -155,3 +155,86 @@ def test_the_sample_is_24_sentences_of_this_project_s_own():
     assert data.count_labels(sentences) == {"dovish": 8, "hawkish": 6, "neutral": 10}
     assert all(sentence.split == "sample" and sentence.year for sentence in sentences)
     assert len({sentence.text for sentence in sentences}) == 24
+
+
+# --- The download itself: a refusal that may pass is tried again -------------
+
+
+class _Body:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def _refusal(code):
+    import urllib.error
+
+    return urllib.error.HTTPError("https://example.org/file.csv", code, "Backend.max_conn reached", {}, None)
+
+
+@pytest.fixture
+def network(monkeypatch):
+    """``urlopen`` replaced by a list of outcomes, taken in order; pauses are recorded, not slept."""
+    outcomes, asked, pauses = [], [], []
+
+    def urlopen(request, timeout):
+        asked.append((request.full_url, request.get_header("User-agent"), timeout))
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return _Body(outcome)
+
+    monkeypatch.setattr(data.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(data.time, "sleep", pauses.append)
+    urlopen.outcomes, urlopen.asked, urlopen.pauses = outcomes, asked, pauses
+    return urlopen
+
+
+def test_a_download_that_is_refused_for_now_is_tried_again(network):
+    # What raw.githubusercontent.com answered one job of seventeen on 28 December 2026.
+    network.outcomes += [_refusal(503), b"the file"]
+    assert data._download("https://example.org/file.csv") == b"the file"
+    assert len(network.asked) == 2 and network.pauses == [2.0]
+    assert network.asked[0][1].startswith("fedspeak-bench/") and network.asked[0][2] == 60
+
+
+def test_three_attempts_and_then_the_refusal_is_the_answer(network):
+    import urllib.error
+
+    network.outcomes += [_refusal(503), _refusal(429), _refusal(503), b"never reached"]
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        data._download("https://example.org/file.csv")
+    assert raised.value.code == 503
+    assert len(network.asked) == 3 and network.pauses == [2.0, 6.0]
+
+
+def test_a_plain_no_is_not_asked_twice(network):
+    import urllib.error
+
+    network.outcomes += [_refusal(404), b"never reached"]
+    with pytest.raises(urllib.error.HTTPError):
+        data._download("https://example.org/file.csv")
+    assert len(network.asked) == 1 and network.pauses == []
+
+
+def test_a_connection_that_fails_is_tried_again_too(network):
+    import urllib.error
+
+    network.outcomes += [urllib.error.URLError("connection reset"), TimeoutError("timed out"), b"the file"]
+    assert data._download("https://example.org/file.csv") == b"the file"
+    assert network.pauses == [2.0, 6.0]
+
+
+def test_a_download_that_keeps_failing_is_a_data_error_with_the_reason(network, tmp_path):
+    network.outcomes += [_refusal(503)] * 3
+    with pytest.raises(DataError, match="could not download .*: HTTP Error 503"):
+        data.fetch("test", tmp_path)
+    assert not any(tmp_path.rglob("*.csv"))

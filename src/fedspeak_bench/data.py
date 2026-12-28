@@ -20,6 +20,8 @@ import csv
 import hashlib
 import io
 import os
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -244,9 +246,26 @@ def _file(split: str) -> tuple[str, int, str]:
         raise DataError(f"no split named {split!r} (there are: {', '.join(FILES)})") from None
 
 
+#: Seconds to wait before the second and the third attempt of a download.
+PAUSES = (2.0, 6.0)
+#: Statuses that say "not now" and not "no": too many requests, or the server's own trouble.
+_PASSING = frozenset({429, 500, 502, 503, 504})
+
+
 def _download(url: str) -> bytes:
+    """The body at ``url``. A refusal that may pass is tried again, twice, after a pause."""
     request = urllib.request.Request(
         url, headers={"User-Agent": f"fedspeak-bench/{__version__} (+https://github.com/aalemoro/fedspeak-bench)"}
     )
-    with urllib.request.urlopen(request, timeout=60) as reply:
-        return reply.read()
+    for pause in (*PAUSES, None):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as reply:
+                return reply.read()
+        except urllib.error.HTTPError as error:
+            if pause is None or error.code not in _PASSING:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if pause is None:
+                raise
+        time.sleep(pause)
+    raise AssertionError("unreachable")  # pragma: no cover

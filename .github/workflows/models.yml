@@ -85,8 +85,10 @@ jobs:
           python-version: "3.12"
       - name: Install fedspeak-bench
         run: pip install .
+      # Only the two files of sentences: read downloads them on first use,
+      # and this way a download that fails is seen before a model is pulled.
       - name: Download the sentences
-        run: fedspeak-bench fetch
+        run: fedspeak-bench baselines > /dev/null
       - name: Install Ollama
         run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Start the server
