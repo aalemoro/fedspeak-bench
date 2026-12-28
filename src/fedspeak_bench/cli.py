@@ -641,21 +641,27 @@ def _leaderboard(args: argparse.Namespace) -> str:
         wordings = [str((held["classifier"].get("prompt") or {}).get("name", "-")) for held in members]
         wide = max(len("classifier"), *(len(name) for name in names))
         ask = max(len("wording"), *(len(wording) for wording in wordings))
+        said = [_answered(held["answers"]) for held in members]
+        column = max(len(_ANSWERED), *(len(counts) for counts in said))
+        gold = _gold_counts(members[0]["score"])
         lines += [
-            title[0].upper() + title[1:],
+            title[0].upper() + title[1:] + (f": {gold}" if gold else ""),
             "",
-            f"    {'classifier':<{wide}}  {'wording':<{ask}}  {'accuracy':<20}  {'weighted F1':<20}  unreadable",
+            f"    {'classifier':<{wide}}  {'wording':<{ask}}  {'accuracy':<20}  {'weighted F1':<20}  "
+            f"{_ANSWERED:>{column}}  unreadable",
         ]
-        for rank, (held, name, wording) in enumerate(zip(members, names, wordings), 1):
+        for rank, (held, name, wording, counts) in enumerate(zip(members, names, wordings, said), 1):
             figures = held["score"]
             lines.append(
                 f"{rank:>2}  {name:<{wide}}  {wording:<{ask}}  "
                 f"{_stored(figures['accuracy'], figures['accuracy_interval'])}  "
-                f"{_stored(figures['weighted_f1'], figures['weighted_f1_interval'])}  {figures['unreadable']:>10}"
+                f"{_stored(figures['weighted_f1'], figures['weighted_f1_interval'])}  "
+                f"{counts:>{column}}  {figures['unreadable']:>10}"
             )
         lines.append("")
     lines += [
         "Best weighted F1 first. Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1.",
+        f"{_ANSWERED}: how many sentences got each answer, in the order dovish/hawkish/neutral.",
         "An unreadable reply names no label, or more than one, and counts as wrong.",
         f"Each line is a file of {where}: it says which build of the model answered, in which wording, "
         "with which settings, and holds its answers.",
@@ -667,6 +673,22 @@ def _leaderboard(args: argparse.Namespace) -> str:
         )
     lines.append("")
     return "\n".join(lines)
+
+
+_ANSWERED = "answers d/h/n"
+
+
+def _answered(answers: str) -> str:
+    """How often each label was answered: ``79/110/307``, dovish, hawkish, neutral."""
+    return "/".join(str(answers.count(results.CODES[label])) for label in LABELS)
+
+
+def _gold_counts(figures: dict[str, object]) -> str:
+    """The human labels of a file's sentences as counts, when its score holds them."""
+    by_label = figures.get("by_label")
+    if not isinstance(by_label, dict) or any(label not in by_label for label in LABELS):
+        return ""
+    return _label_counts({label: by_label[label]["gold"] for label in LABELS})
 
 
 def _stored(value: float, interval: Sequence[float]) -> str:

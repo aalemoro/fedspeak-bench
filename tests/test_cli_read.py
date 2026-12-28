@@ -250,11 +250,16 @@ def test_the_leaderboard_lists_the_files_best_first(recorded, ollama_server, cap
     status, out, _ = run(capsys, "leaderboard", "--results", str(recorded))
     assert status == 0
     lines = out.splitlines()
-    assert lines[0] == "24 sample sentences written for fedspeak-bench (not from the dataset)"
-    assert lines[2].split() == ["classifier", "wording", "accuracy", "weighted", "F1", "unreadable"]
+    assert lines[0] == "24 sample sentences written for fedspeak-bench (not from the dataset): 8 dovish, 6 hawkish, 10 neutral"
+    assert lines[2].split() == ["classifier", "wording", "accuracy", "weighted", "F1", "answers", "d/h/n", "unreadable"]
     rows = [line.split("  ") for line in lines[3:7]]
     ranked = [[field.strip() for field in row if field.strip()] for row in rows]
     assert [row[0] for row in ranked] == ["1", "2", "3", "4"]
+    # How often each label was answered: the keyword stand-in, the majority class, the unreadable wording.
+    answered = {(row[1], row[2]): row[5] for row in ranked}
+    assert answered[(ollama_server.model, "paper")] == "4/2/18"
+    assert answered[("majority class (neutral)", "-")] == "0/0/24"
+    assert answered[(ollama_server.model, "definitions")] == "0/0/0"
     scores = [float(row[4].split()[0]) for row in ranked]
     assert scores == sorted(scores, reverse=True)
     names = [row[1] for row in ranked]
@@ -285,8 +290,8 @@ def test_sets_of_sentences_are_kept_apart(recorded, ollama_server, capsys):
     status, out, _ = run(capsys, "leaderboard", "--results", str(recorded))
     titles = [line for line in out.splitlines() if "sample sentences" in line]
     assert titles == [
-        "24 sample sentences written for fedspeak-bench (not from the dataset)",
-        "The first 6 of 24 sample sentences written for fedspeak-bench (not from the dataset)",
+        "24 sample sentences written for fedspeak-bench (not from the dataset): 8 dovish, 6 hawkish, 10 neutral",
+        "The first 6 of 24 sample sentences written for fedspeak-bench (not from the dataset): 6 dovish, 0 hawkish, 0 neutral",
     ]
 
 
