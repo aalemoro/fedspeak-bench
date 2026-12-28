@@ -19,14 +19,15 @@ $ fedspeak-bench leaderboard
     classifier                wording      accuracy              weighted F1           answers d/h/n  unreadable
  1  word list (cbdiff 0.1.0)  -            0.619 [0.575, 0.661]  0.608 [0.562, 0.652]     79/110/307           0
  2  qwen2.5:7b                definitions  0.615 [0.571, 0.657]  0.576 [0.525, 0.626]      55/56/385           0
- 3  gemma3:1b                 definitions  0.500 [0.456, 0.544]  0.432 [0.385, 0.478]      1/198/296           1
- 4  qwen2.5:0.5b              definitions  0.460 [0.416, 0.504]  0.402 [0.356, 0.448]      182/0/314           0
- 5  qwen2.5:0.5b              paper        0.421 [0.379, 0.465]  0.358 [0.313, 0.403]      4/149/342           1
- 6  qwen2.5:1.5b              definitions  0.369 [0.328, 0.412]  0.338 [0.292, 0.384]      370/56/70           0
- 7  majority class (neutral)  -            0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
- 8  smollm2:1.7b              definitions  0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
- 9  llama3.2:1b               definitions  0.230 [0.195, 0.269]  0.090 [0.064, 0.118]        5/491/0           0
-10  llama3.2:1b               paper        0.230 [0.195, 0.269]  0.086 [0.062, 0.113]        0/496/0           0
+ 3  llama3.2:3b               definitions  0.558 [0.514, 0.602]  0.553 [0.508, 0.596]     234/45/217           0
+ 4  gemma3:1b                 definitions  0.500 [0.456, 0.544]  0.432 [0.385, 0.478]      1/198/296           1
+ 5  qwen2.5:0.5b              definitions  0.460 [0.416, 0.504]  0.402 [0.356, 0.448]      182/0/314           0
+ 6  qwen2.5:0.5b              paper        0.421 [0.379, 0.465]  0.358 [0.313, 0.403]      4/149/342           1
+ 7  qwen2.5:1.5b              definitions  0.369 [0.328, 0.412]  0.338 [0.292, 0.384]      370/56/70           0
+ 8  majority class (neutral)  -            0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
+ 9  smollm2:1.7b              definitions  0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
+10  llama3.2:1b               definitions  0.230 [0.195, 0.269]  0.090 [0.064, 0.118]        5/491/0           0
+11  llama3.2:1b               paper        0.230 [0.195, 0.269]  0.086 [0.062, 0.113]        0/496/0           0
 
 Best weighted F1 first. Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1.
 answers d/h/n: how many sentences got each answer, in the order dovish/hawkish/neutral.
@@ -34,7 +35,7 @@ An unreadable reply names no label, or more than one, and counts as wrong.
 Each line is a file of the package's results folder: it says which build of the model answered, in which wording, with which settings, and holds its answers.
 ```
 
-No model run so far is above the word list, which is a list of phrases with no model behind it. The largest, `qwen2.5:7b`, comes close enough that the two are not told apart (0.032 below, interval −0.084 to +0.024 on the same sentences); every smaller model is clearly below. Two models give nearly every sentence one label, whatever it says: look at the `answers` column. And a model's two wordings can land far apart. Not every model has finished both wordings yet; [Local models](#local-models) says what was run, how, and what the table does not show.
+No model run so far is above the word list, which is a list of phrases with no model behind it. The two largest, `qwen2.5:7b` and `llama3.2:3b`, come close enough that neither is told apart from it (0.032 and 0.055 below on the same sentences, with intervals that contain 0); every smaller model is clearly below. Two models give nearly every sentence one label, whatever it says: look at the `answers` column. And a model's two wordings can land far apart. Not every model has finished both wordings yet; [Local models](#local-models) says what was run, how, and what the table does not show.
 
 Each line is a small file with the model's answers, which anyone with the dataset can score again. This split is the word list's best of the paper's three, and the paper's figure for zero-shot ChatGPT is recomputed from its authors' files (0.5868, as published) under [Beside the published figures](#beside-the-published-figures).
 
@@ -71,7 +72,7 @@ Started on 27 December 2026 and under construction. What exists today:
 - two baselines that need no model: the majority class and a word list;
 - accuracy, macro F1 and weighted F1, each with a 95% interval, and a paired comparison of two classifiers on the same sentences;
 - the rule that reads a model's reply as a label, and the replies of ChatGPT that the paper's authors publish, scored with it on the paper's three test splits;
-- `read`, which asks a model of a local Ollama server in one of two wordings, and the first results: six small open models so far, from 0.5 to 7.6 billion parameters, not yet all of them in both wordings;
+- `read`, which asks a model of a local Ollama server in one of two wordings, and the first results: seven small open models so far, from 0.5 to 7.6 billion parameters, not yet all of them in both wordings;
 - results kept as small files that hold a classifier's answers and can be scored again by anyone who downloads the dataset;
 - text and JSON output, tests, CI on Linux and Windows.
 
@@ -190,6 +191,7 @@ Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompt
 | --- | --- | --- | --- |
 | `gemma3:1b` | 999.89M | Q4_K_M | `97558784bdc9` |
 | `llama3.2:1b` | 1.2B | Q8_0 | `baf6a787fdff` |
+| `llama3.2:3b` | 3.2B | Q4_K_M | `a80c4f17acd5` |
 | `qwen2.5:0.5b` | 494.03M | Q4_K_M | `a8b0c5157701` |
 | `qwen2.5:1.5b` | 1.5B | Q4_K_M | `65ec06548149` |
 | `qwen2.5:7b` | 7.6B | Q4_K_M | `845dbda0ea48` |
@@ -198,6 +200,7 @@ Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompt
 | Model | Wording | Weighted F1 | Minus the word list | Replies cut | Seconds | Tokens written |
 | --- | --- | --- | --- | --- | --- | --- |
 | `qwen2.5:7b` | definitions | 0.576 | -0.032 [-0.084, +0.024] | 1 | 660 | 1,203 |
+| `llama3.2:3b` | definitions | 0.553 | -0.055 [-0.112, +0.004] | 0 | 752 | 1,505 |
 | `gemma3:1b` | definitions | 0.432 | -0.176 [-0.230, -0.124] | 0 | 653 | 1,447 |
 | `qwen2.5:0.5b` | definitions | 0.402 | -0.207 [-0.261, -0.153] | 0 | 90 | 1,356 |
 | `qwen2.5:0.5b` | paper | 0.358 | -0.250 [-0.307, -0.195] | 372 | 609 | 22,720 |
@@ -206,12 +209,12 @@ Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompt
 | `llama3.2:1b` | definitions | 0.090 | -0.518 [-0.575, -0.461] | 0 | 272 | 1,983 |
 | `llama3.2:1b` | paper | 0.086 | -0.522 [-0.577, -0.465] | 34 | 570 | 5,951 |
 
-**What the table at the top shows.** 
+**What the table at the top shows.**
 
-- **The floor holds.** No model so far scores above the word list. For every model but one the paired interval of the difference leaves out 0; `qwen2.5:7b` in the `definitions` wording is 0.032 below, with an interval that contains 0.
+- **The floor holds.** No model so far scores above the word list. `qwen2.5:7b` and `llama3.2:3b` in the `definitions` wording are 0.032 and 0.055 below it, with paired intervals that contain 0, the second one barely (−0.112 to +0.004). For every other model the interval leaves out 0.
 - **One label for everything.** `llama3.2:1b` answers hawkish to 491 of 496 sentences in one wording and to all 496 in the other. `smollm2:1.7b` answers neutral to all 496 in the `definitions` wording, so its score is the majority class's to the last digit. A score of 0.331 can come from reading nothing.
 - **The wording moves the answers.** `qwen2.5:0.5b` never says hawkish in `definitions` (182 dovish, 314 neutral) and almost never says dovish in `paper` (4 dovish, 149 hawkish, 342 neutral). The human labels are 135, 114 and 247.
-- **Larger is not better at this size.** `qwen2.5:1.5b` calls 370 sentences dovish and scores below the model a third of its size. `qwen2.5:7b` errs the other way, with 385 neutral answers.
+- **Size helps only from a few billion parameters.** The two largest models are the two best. Below them size does not order the scores: `qwen2.5:1.5b` calls 370 sentences dovish and scores below the model a third of its size. Even the best, `qwen2.5:7b`, answers neutral 385 times where 247 sentences are.
 - **Low scores are wrong answers, not unread ones.** Two replies in all could not be read as a label.
 - **The explanation is what takes the time.** In the `paper` wording `qwen2.5:0.5b` wrote 22,720 tokens against 1,356 and took 609 seconds against 90; 372 of its 496 replies ran into the limit of 48 tokens, and all but one of the 496 could still be read.
 - **Temperature 0 did not make a run repeatable.** Five combinations of model and wording were run twice that day, because the first run was stopped and started again. Four gave every sentence the same label both times: two on the same model of processor, two on different AMD processors. `qwen2.5:1.5b` in the `definitions` wording gave another label to 40 of the 496 sentences, with the same build, the same seed and the same version of Ollama: weighted F1 0.368 in [one job](https://github.com/aalemoro/fedspeak-bench/actions/runs/52234984039/job/161531194442) and 0.338 in [the other](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426/job/161534508694), the one in the table. The two jobs ran on different processors, an AMD EPYC 9V74 and an Intel Xeon 6975P-C. That is not enough to name the cause: the two pairs that agreed across processors are the two models that give one label to everything, which would hide a small difference. It is enough to say that one run is one draw, and that 0.03 between two models at this size may be the machine.
