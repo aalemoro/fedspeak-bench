@@ -90,7 +90,8 @@ def test_the_saved_file_holds_the_answers_and_nothing_of_the_sentences(ollama_se
     assert held["answers"] == results.encode(
         [by_keyword("Sentence: " + sentence.text).split("\n")[0].lower() for sentence in data.sample()]
     )
-    assert held["score"]["n"] == 24 and held["score"]["accuracy"] == round(14 / 24, 4)
+    assert held["score"]["n"] == 24 and held["score"]["accuracy"] == round(14 / 24, 6)
+    assert held["run"]["processors"] >= 1 and " " in held["run"]["machine"]
     assert held["replies"] == {"openings": {"neutral": 18, "dovish": 4, "hawkish": 2}, "cut_at_the_limit": 0}
     assert set(held["against_word_list"]) == {"statistic", "cbdiff", "lexicon_sha256", "word_list", "difference", "interval", "separates"}
     assert held["run"]["prompt_tokens"] == 24 * 39 and held["run"]["reply_tokens"] == 24 * 8
@@ -108,9 +109,9 @@ def test_the_difference_from_the_word_list_is_the_models_score_minus_the_lists(o
     status, plain, _ = run(capsys, "baselines", "--sample", "--json")
     word_list = {one["name"]: one for one in json.loads(plain)["classifiers"]}["word list"]["weighted_f1"]
     apart = held["against_word_list"]
-    assert apart["word_list"] == word_list
+    assert round(apart["word_list"], 4) == word_list
     # The keyword stand-in is worse than the list on these sentences, and the sign says so.
-    assert apart["difference"] == pytest.approx(held["score"]["weighted_f1"] - word_list, abs=1.1e-4)
+    assert apart["difference"] == pytest.approx(held["score"]["weighted_f1"] - apart["word_list"], abs=1.1e-6)
     assert apart["difference"] < 0
     assert apart["interval"][0] <= apart["difference"] <= apart["interval"][1]
     assert apart["separates"] is (apart["interval"][1] < 0)
@@ -135,7 +136,7 @@ def test_replies_that_name_no_label_are_unreadable_and_wrong(ollama_server, caps
     assert held["answers"] == "????" + "d" * 20
     assert held["score"]["unreadable"] == 4
     # Sentences 5 to 8 are dovish: 4 right of 24, the unreadable ones among the wrong.
-    assert held["score"]["accuracy"] == round(4 / 24, 4)
+    assert held["score"]["accuracy"] == round(4 / 24, 6)
     assert held["replies"]["openings"] == {"the": 20, "(empty)": 2, "i": 1, "hawkish": 1}
     assert held["replies"]["cut_at_the_limit"] == 24
 
@@ -240,8 +241,10 @@ def test_the_baselines_are_saved_in_the_same_form(capsys, tmp_path):
     # The figures are those the command prints without --save.
     status, plain, _ = run(capsys, "baselines", "--sample", "--json")
     by_name = {held["name"]: held for held in json.loads(plain)["classifiers"]}
-    assert word_list["score"]["weighted_f1"] == by_name["word list"]["weighted_f1"]
-    assert word_list["score"]["accuracy_interval"] == by_name["word list"]["accuracy_interval"]
+    # (to six decimals in the file, four in the command's own JSON).
+    assert round(word_list["score"]["weighted_f1"], 4) == by_name["word list"]["weighted_f1"]
+    assert [round(end, 4) for end in word_list["score"]["accuracy_interval"]] == by_name["word list"]["accuracy_interval"]
+    assert word_list["score"]["accuracy"] == round(19 / 24, 6) != round(19 / 24, 4)
     status, with_json, _ = run(capsys, "baselines", "--sample", "--json", "--save", str(tmp_path))
     assert json.loads(with_json)["saved"] == [(tmp_path / name).as_posix() for name in ("majority-class__sample.json", "word-list__sample.json")]
 
@@ -271,6 +274,17 @@ def test_the_leaderboard_lists_the_files_best_first(recorded, ollama_server, cap
     assert ranked[-1][1:3] == [ollama_server.model, "definitions"] and ranked[-1][-1] == "24"
     # A folder is shown as the reader would type it: under the home directory, as ~/...
     assert f"Each line is a file of {_shown(recorded)}" in out
+
+
+def test_the_leaderboard_prints_a_stored_figure_as_the_command_printed_it(recorded, capsys):
+    # A figure goes through a file on its way to the leaderboard; the three decimals shown must not move.
+    status, direct, _ = run(capsys, "baselines", "--sample")
+    status, board, _ = run(capsys, "leaderboard", "--results", str(recorded))
+    for name in ("word list (cbdiff 0.1.0)", "majority class (neutral)"):
+        (line,) = [line for line in direct.splitlines() if line.startswith(name)]
+        accuracy, _, weighted = re.findall(r"\d\.\d{3} \[\d\.\d{3}, \d\.\d{3}\]", line)
+        (row,) = [row for row in board.splitlines() if name in row]
+        assert re.findall(r"\d\.\d{3} \[\d\.\d{3}, \d\.\d{3}\]", row) == [accuracy, weighted]
 
 
 def test_the_leaderboard_as_json(recorded, capsys):
@@ -316,3 +330,12 @@ def test_a_folder_without_results_is_said_so(capsys, tmp_path):
     assert status == 1 and f"no results files in {_shown(tmp_path)}" in err
     status, out, err = run(capsys, "leaderboard", "--results", str(tmp_path / "missing"))
     assert status == 1 and "no such folder" in err
+
+
+def test_six_decimals_survive_being_printed_to_three():
+    from fedspeak_bench.cli import STORED_DIGITS, _rounded
+
+    for value in (0.57549, 0.57551, 0.123449, 0.9995, 0.33349):
+        assert f"{_rounded(value, STORED_DIGITS):.3f}" == f"{value:.3f}"
+    # What four decimals did to the word list's interval on the test split: 0.575 became 0.576.
+    assert f"{_rounded(0.57549, 4):.3f}" == "0.576" and f"{0.57549:.3f}" == "0.575"

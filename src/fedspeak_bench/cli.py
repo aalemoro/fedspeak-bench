@@ -6,6 +6,7 @@ import argparse
 import errno
 import json
 import os
+import platform
 import re
 import sys
 import time
@@ -379,7 +380,7 @@ def _baselines(args: argparse.Namespace) -> str:
                         "classifier": classifier,
                         "sentences": _sentences_part(chosen),
                         "answers": results.encode(given),
-                        "score": _score_json(row.score),
+                        "score": _score_json(row.score, STORED_DIGITS),
                         "intervals": _intervals(row.score.level, args.resamples, args.seed),
                     },
                 )
@@ -490,15 +491,15 @@ def _read(args: argparse.Namespace) -> str:
         },
         "sentences": _sentences_part(chosen),
         "answers": results.encode(given),
-        "score": _score_json(rows[0].score),
+        "score": _score_json(rows[0].score, STORED_DIGITS),
         "intervals": _intervals(rows[0].score.level, args.resamples, args.seed),
         "replies": {"openings": openings, "cut_at_the_limit": cut},
         "against_word_list": {
             "statistic": "weighted F1",
             **identity,
-            "word_list": _rounded(apart.second),
-            "difference": _rounded(apart.value),
-            "interval": _pair(apart.interval),
+            "word_list": _rounded(apart.second, STORED_DIGITS),
+            "difference": _rounded(apart.value, STORED_DIGITS),
+            "interval": _pair(apart.interval, STORED_DIGITS),
             "separates": apart.separates,
         },
         "run": {
@@ -506,6 +507,8 @@ def _read(args: argparse.Namespace) -> str:
             "seconds": round(seconds, 1),
             "prompt_tokens": sum(reply.prompt_tokens for reply in replies),
             "reply_tokens": sum(reply.reply_tokens for reply in replies),
+            "processors": os.cpu_count(),
+            "machine": f"{platform.system()} {platform.machine()}",
             "fedspeak_bench": __version__,
         },
     }
@@ -578,7 +581,7 @@ def _recomputed(document: dict[str, object], cache: dict[str, object]) -> dict[s
         resamples=int(held.get("resamples", 2000)),
         seed=int(held.get("seed", 0)),
     )
-    return _score_json(again)
+    return _score_json(again, STORED_DIGITS)
 
 
 def _leaderboard(args: argparse.Namespace) -> str:
@@ -889,36 +892,41 @@ def _label_counts(counts: dict[str, int]) -> str:
     return ", ".join(f"{counts[label]:,} {label}" for label in LABELS)
 
 
-def _score_json(result: Score) -> dict[str, object]:
+#: Decimals of a figure in a results file. Six, where the commands' own JSON has four: a figure kept in a
+#: file is printed again later to three decimals, and rounding twice must not move the last one.
+STORED_DIGITS = 6
+
+
+def _score_json(result: Score, digits: int = 4) -> dict[str, object]:
     return {
         "n": result.n,
         "unreadable": result.unreadable,
-        "accuracy": _rounded(result.accuracy),
-        "accuracy_interval": _pair(result.accuracy_interval),
-        "macro_f1": _rounded(result.macro_f1),
-        "macro_f1_interval": _pair(result.macro_f1_interval),
-        "weighted_f1": _rounded(result.weighted_f1),
-        "weighted_f1_interval": _pair(result.weighted_f1_interval),
+        "accuracy": _rounded(result.accuracy, digits),
+        "accuracy_interval": _pair(result.accuracy_interval, digits),
+        "macro_f1": _rounded(result.macro_f1, digits),
+        "macro_f1_interval": _pair(result.macro_f1_interval, digits),
+        "weighted_f1": _rounded(result.weighted_f1, digits),
+        "weighted_f1_interval": _pair(result.weighted_f1_interval, digits),
         "by_label": {
             label: {
                 "gold": held.support,
                 "answered": held.predicted,
                 "correct": held.correct,
-                "precision": _rounded(held.precision),
-                "recall": _rounded(held.recall),
-                "f1": _rounded(held.f1),
+                "precision": _rounded(held.precision, digits),
+                "recall": _rounded(held.recall, digits),
+                "f1": _rounded(held.f1, digits),
             }
             for label, held in result.by_label.items()
         },
     }
 
 
-def _pair(interval: Interval) -> list[float]:
-    return [_rounded(interval.low), _rounded(interval.high)]
+def _pair(interval: Interval, digits: int = 4) -> list[float]:
+    return [_rounded(interval.low, digits), _rounded(interval.high, digits)]
 
 
-def _rounded(value: float) -> float:
-    return round(value, 4)
+def _rounded(value: float, digits: int = 4) -> float:
+    return round(value, digits)
 
 
 def _json(document: object) -> str:
