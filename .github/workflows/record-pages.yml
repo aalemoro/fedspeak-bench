@@ -1,0 +1,57 @@
+name: Record pages
+
+# Started by hand. Downloads the given pages of federalreserve.gov, two
+# seconds apart, and prints each one to the log gzip-compressed and in
+# base64 between two marker lines, after a line with its SHA-256 and size,
+# so that a page can be copied into tests/fixtures byte for byte. Nothing
+# is committed.
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "Pages to download (https addresses on www.federalreserve.gov, separated by spaces)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download
+        env:
+          URLS: ${{ inputs.urls }}
+        run: |
+          mkdir pages
+          failed=0
+          for url in $URLS; do
+            case "$url" in
+              https://www.federalreserve.gov/*) ;;
+              *) echo "  refused   $url (not a page of www.federalreserve.gov)"; failed=1; continue ;;
+            esac
+            file="pages/${url#https://}"
+            mkdir -p "$(dirname "$file")"
+            if curl --silent --show-error --fail --max-time 60 --retry 2 \
+                 --user-agent "fedspeak-bench (+https://github.com/aalemoro/fedspeak-bench)" \
+                 --output "$file" "$url"; then
+              printf '%8d bytes  %s\n' "$(wc -c < "$file")" "$url"
+            else
+              echo "  failed    $url"; failed=1; rm -f "$file"
+            fi
+            sleep 2
+          done
+          exit "$failed"
+      - name: Print
+        if: ${{ always() }}
+        run: |
+          cd pages
+          find . -type f | sort | while read -r file; do
+            file=${file#./}
+            echo "$(sha256sum < "$file" | cut -d' ' -f1)  $(wc -c < "$file") bytes  $file"
+            echo "-----BEGIN $file-----"
+            gzip -9 -n -c "$file" | base64 -w 76
+            echo "-----END $file-----"
+          done
