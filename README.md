@@ -81,9 +81,11 @@ Started on 27 December 2026 and under construction. What exists today:
 - the rule that reads a model's reply as a label, and the replies of ChatGPT that the paper's authors publish, scored with it on the paper's three test splits;
 - `read`, which asks a model of a local Ollama server in one of two wordings, and the first results: eight small open models, from 0.5 to 7.6 billion parameters, each in both wordings;
 - results kept as small files that hold a classifier's answers and can be scored again by anyone who downloads the dataset;
+- `compare`, which counts the sentences on which runs of the same model, asked the same way, gave another answer;
+- for the remembering part, the right answers: what the FOMC decided at each of 273 meetings and calls from February 1994 to December 2026, read from the Federal Reserve's own pages (`decisions`);
 - text and JSON output, tests, CI on Linux and Windows.
 
-The models run so far are small ones, on a CPU. No hosted model has been run by this project, and the remembering part has not been started. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
+The models run so far are small ones, on a CPU. No hosted model has been run by this project. In the remembering part the record of decisions exists and no model has been asked about it yet. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
 
 ## Install
 
@@ -404,9 +406,114 @@ The document of `baselines` has `sentences` (where they come from, how many, the
 
 **Results files.** One JSON file for one classifier on one set of sentences, in [`src/fedspeak_bench/results/`](src/fedspeak_bench/results) for the ones behind the table at the top. It names what answered (for a model: name, digest, parameter size, quantisation, the version of Ollama), how it was asked (the wording and its SHA-256, temperature, seed, limit of tokens), and holds the score, the first words of the replies as counts, and the answers: one character a sentence in the order of the dataset's file, `d`, `h`, `n`, or `?` for an unreadable reply. No sentence, no reply and no human label is in a file, so the files can be published while the dataset stays where its authors put it. `fedspeak-bench leaderboard --recompute` downloads the dataset and scores every file's answers again; it fails if a figure stored in a file is not the one its answers give.
 
+**The decisions.** For the remembering part: the Federal Reserve's table of changes of the target for the federal funds rate, joined to its lists of meetings. A change belongs to the last meeting or call that ended on the day the table lists it under, or up to two days before; a scheduled meeting without a change is a hold; a conference call or an unscheduled meeting is a decision only when the target moved. The code is `src/fedspeak_bench/decisions.py`, the table `src/fedspeak_bench/decisions.csv`: the days of the meeting, its kind, raise, hold or lower, the basis points, the target after it and the day the Board lists the change under.
+
 **Majority class.** The most frequent label of the train split (neutral, 977 of 1,984), given as the answer to everything.
 
 **Word list.** [cbdiff](https://github.com/aalemoro/central-bank-diff) counts hawkish and dovish phrases: a term such as "inflation" or "unemployment rate" with a modifier of its topic such as "elevated" or "edged up" in the same clause. The answer is the side with more phrases, and neutral when they are level, which includes finding none.
+
+## Remembering: the decisions
+
+The second part asks a model, with a date and no text, what the FOMC decided. The first piece of it exists: the right answers. They are read from the Federal Reserve's own pages, and the table ships with the package.
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench decisions
+273 decisions of the FOMC on the target for the federal funds rate, 3-4 February 1994 to 8-9 December 2026
+
+year  decisions  raise  hold  lower  target at the end (%)
+1994          9      6     3      0  5.50
+1995          8      1     5      2  5.50
+1996          8      0     7      1  5.25
+1997          8      1     7      0  5.50
+1998          9      0     6      3  4.75
+1999          8      3     5      0  5.50
+2000          8      3     5      0  6.50
+2001         11      0     0     11  1.75
+2002          8      0     7      1  1.25
+2003          9      0     8      1  1.00
+2004          8      5     3      0  2.25
+2005          8      8     0      0  4.25
+2006          8      4     4      0  5.25
+2007          8      0     5      3  4.25
+2008         10      0     3      7  0-0.25
+2009          8      0     8      0  0-0.25
+2010          8      0     8      0  0-0.25
+2011          8      0     8      0  0-0.25
+2012          8      0     8      0  0-0.25
+2013          8      0     8      0  0-0.25
+2014          8      0     8      0  0-0.25
+2015          8      1     7      0  0.25-0.50
+2016          8      1     7      0  0.50-0.75
+2017          8      3     5      0  1.25-1.50
+2018          8      4     4      0  2.25-2.50
+2019          8      0     5      3  1.50-1.75
+2020          9      0     7      2  0-0.25
+2021          8      0     8      0  0-0.25
+2022          8      7     1      0  4.25-4.50
+2023          8      4     4      0  5.25-5.50
+2024          8      0     5      3  4.25-4.50
+2025          8      0     5      3  3.50-3.75
+2026          8      2     6      0  4.00-4.25
+all         273     53   180     40
+
+A decision: every scheduled meeting, and every conference call or unscheduled meeting at which the target was changed (9 here).
+Source: Board of Governors of the Federal Reserve System, the pages Open Market Operations, its archive, the FOMC calendar and the historical materials of each year.
+```
+
+A year, meeting by meeting. The last column is the day under which the Federal Reserve's table of changes lists the move; for the two conference calls of 2008 that is the day after the call.
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench decisions --year 2008
+10 decisions of the FOMC on the target for the federal funds rate, 21 January 2008 to 15-16 December 2008
+
+days            kind             decision      target after (%)  listed by the Fed under
+21 January      conference call  lower 75      3.50              22 January
+29-30 January   meeting          lower 50      3.00              30 January
+18 March        meeting          lower 75      2.25              18 March
+29-30 April     meeting          lower 25      2.00              30 April
+24-25 June      meeting          hold          2.00              -
+5 August        meeting          hold          2.00              -
+16 September    meeting          hold          2.00              -
+7 October       conference call  lower 50      1.50              8 October
+28-29 October   meeting          lower 50      1.00              29 October
+15-16 December  meeting          lower 75-100  0-0.25            16 December
+
+A decision: every scheduled meeting, and every conference call or unscheduled meeting at which the target was changed (2 here).
+Source: Board of Governors of the Federal Reserve System, the pages Open Market Operations, its archive, the FOMC calendar and the historical materials of each year.
+```
+
+**Where it comes from.** Two kinds of pages of the Board of Governors. The table of changes of the target on [Open Market Operations](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) and its [archive](https://www.federalreserve.gov/monetarypolicy/openmarket_archive.htm) gives every change since 1990: a day, an increase or a decrease in basis points, the new level. The [calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) and the page of historical materials of each year give the meetings, the conference calls, the unscheduled meetings, the notation votes and the one cancelled meeting. A scheduled meeting for which the table shows no change is a hold.
+
+**Which change belongs to which meeting.** The table does not say, and its days are not always the meeting's. Through 2008 a change is listed on the day it was announced. From 2015 it is listed on the day after the meeting. The cut of the unscheduled meeting that the Board's pages date 2 March 2020 is listed under 4 March, with a footnote that the day was corrected from 3 March. So a change goes to the last meeting or call that ended on its day or up to two days before, and a change that finds none stops the program. All 93 changes since February 1994 find exactly one.
+
+**Where it starts.** With the meeting of 3-4 February 1994, the first for which the Board's pages hold a statement. The archive lists 18 changes from 1990 to 1993; 7 of them have no meeting or call in the two days before them, so "what was decided at the meeting of this day" has no answer there.
+
+**Checking it again.** `fedspeak-bench decisions --rebuild` reads the pages again (about thirty, two seconds apart) and fails, naming the decisions that differ, if they no longer give the table of the package. The `Live data` workflow runs it against the Federal Reserve's site; the tests run it against the pages recorded on 29 December 2026, which are in this repository:
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench decisions --rebuild --offline --cache-dir tests/fixtures --year 2020
+9 decisions of the FOMC on the target for the federal funds rate, 28-29 January 2020 to 15-16 December 2020
+
+days             kind         decision   target after (%)  listed by the Fed under
+28-29 January    meeting      hold       1.50-1.75         -
+2 March          unscheduled  lower 50   1.00-1.25         4 March
+15 March         unscheduled  lower 100  0-0.25            16 March
+28-29 April      meeting      hold       0-0.25            -
+9-10 June        meeting      hold       0-0.25            -
+28-29 July       meeting      hold       0-0.25            -
+15-16 September  meeting      hold       0-0.25            -
+4-5 November     meeting      hold       0-0.25            -
+15-16 December   meeting      hold       0-0.25            -
+
+A decision: every scheduled meeting, and every conference call or unscheduled meeting at which the target was changed (2 here).
+Source: Board of Governors of the Federal Reserve System, the pages Open Market Operations, its archive, the FOMC calendar and the historical materials of each year.
+Read again from the Federal Reserve's pages: the same 273 decisions as in the package.
+```
+
+No model has been asked yet. What comes next is the question (a date, no text, in at least two wordings), the rule that reads an answer, and the share of right answers by year beside each model's stated training cut-off.
 
 ## Why a second part on remembering
 
@@ -430,6 +537,8 @@ A language model that has read the news up to its training cut-off may know what
 - **English, the Federal Reserve, 1996 to 2022.** Nothing here speaks for other central banks, other languages or later years.
 - **Which sentences.** `baselines` reads the split on Hugging Face (seed 944601). `published` reads the test sentences of all three splits from the files of ChatGPT's answers. The paper's train files for the other two splits and its breakdown by kind of document are not read.
 - **The word list was not written for this.** It was made for policy statements and finds no phrase at all in 294 of the 496 test sentences (1,494 of all 2,480). It ignores negation ("does not expect to raise"), tense and who is speaking; cbdiff's README lists what it misreads.
+- **Decisions on the target, and nothing else.** The record of decisions holds the target for the federal funds rate: raise, hold or lower, and by how much. Asset purchases, forward guidance, the discount rate and changes to the statement are not in it, and a "hold" covers meetings that changed a great deal else (the meetings of 2009 to 2014 are 48 holds).
+- **A meeting is what the Board's pages call one.** A conference call or an unscheduled meeting is a decision only when the target moved, so the 28 conference calls and 3 unscheduled meetings since February 1994 that left it alone are not questions. The pages list two meetings on 15 and 16 September 2003, and both are holds here. The decision of 16 December 2008 is listed as "75-100" basis points, from 1.00 to a range of 0 to 0.25, and is kept that way.
 - **No link to markets.** A score here says how often a classifier agrees with human labels. It says nothing about returns, and nothing here is a trading signal.
 
 ## Data sources and licences
@@ -439,9 +548,10 @@ A language model that has read the news up to its training cut-off may know what
 - **Word list**: [cbdiff](https://github.com/aalemoro/central-bank-diff), MIT.
 - **Models**: pulled from the [Ollama library](https://ollama.com/library) by whoever runs `read`, each under its publisher's own licence, which its page there states. No model is stored here. The results files hold the answers the models gave and are this project's own, MIT like the code.
 - **The `paper` wording**: the prompt of Shah, Paturi and Chava (2023), section 4.4. The paper is in the ACL Anthology, whose materials from 2016 on are under CC BY 4.0.
+- **The FOMC's decisions**: pages of the [Board of Governors of the Federal Reserve System](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) (the table of changes of the target and its archive, the FOMC calendar, the historical materials of each year). The Board's [disclaimer](https://www.federalreserve.gov/disclaimer.htm) says that information on its website is in the public domain and may be copied, and asks to be cited as the source. The table built from them is in the package, and 34 recorded pages are in `tests/fixtures`.
 - **Sample sentences** (`src/fedspeak_bench/sample.csv`, `examples/my-sentences.csv`): written for this repository, MIT like the code.
 
-The code sends nothing anywhere but to your own machine. Its only use of the network is the download of those five files, from huggingface.co and raw.githubusercontent.com; `read` sends the sentences to the Ollama server on the same machine, and refuses any other address.
+The code sends nothing anywhere but to your own machine. Its only uses of the network are the download of those five files, from huggingface.co and raw.githubusercontent.com, and, only with `decisions --rebuild`, of the Federal Reserve's pages; `read` sends the sentences to the Ollama server on the same machine, and refuses any other address.
 
 ## References
 
@@ -461,6 +571,8 @@ $ pytest
 ```
 
 The tests need no network and no model: `read` is tested against a stand-in server on 127.0.0.1 that sends answers recorded from a real Ollama. CI runs the tests, and the commands of this page that work offline, on Linux (Python 3.10 and 3.12) and Windows at every push. The commands that download the dataset are run by the `Live data` workflow, started by hand; it also lists what the dataset's two homes hold, so that a change there is seen, and scores every results file of the package again from its answers.
+
+The FOMC's decisions are tested on pages of federalreserve.gov recorded byte for byte by the `Record pages` workflow, which prints each page with its SHA-256 and commits nothing; `tests/fixtures/README.md` says which pages and when. The `Live data` workflow reads the same pages from the site and fails when they no longer give the table of the package, which is how the next meeting will show up.
 
 The `Models` workflow, also started by hand, is what runs the models: one job for each model and wording, on a Linux runner. It commits nothing. Each job prints its results file after a line with the file's SHA-256, and the file is copied from the job log into `src/fedspeak_bench/results/` and checked against that line. The jobs' logs are public, so they print answers and scores and never a sentence or a reply.
 
