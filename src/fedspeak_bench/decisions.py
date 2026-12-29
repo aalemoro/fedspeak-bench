@@ -10,10 +10,11 @@ the Committee decided. The right answers come from the Board's site:
   (through 2020 when this was written) and the calendar page (the last six
   years or so).
 
-A meeting at which the table shows no change is a hold. The table lists a
-change under the day it was announced (through 2008) or the day after the
-meeting (2015 on), and once two days after it: the unscheduled meeting that
-the Board's pages date 2 March 2020, whose cut the table lists under 4 March.
+A meeting at which the table shows no change is a hold. The table lists the
+change of a scheduled meeting under the meeting's last day (through 2008) or
+the day after it (2015 on), that of the two conference calls of 2008 under
+the day after the call, and once two days later: the unscheduled meeting
+that the Board's pages date 2 March 2020, whose cut it lists under 4 March.
 So a change belongs to the last meeting or call that ended
 on that day or up to two days before it; :func:`decide` refuses to guess
 when there is none.
