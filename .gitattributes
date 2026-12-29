@@ -1,3 +1,7 @@
 # Pages recorded from federalreserve.gov, kept byte for byte: no line-end
 # conversion, and not counted as this project's code.
 tests/fixtures/www.federalreserve.gov/** -text linguist-vendored
+
+# The package's tables keep their line ends on every system: a test compares
+# decisions.csv byte for byte with what the recorded pages give.
+src/fedspeak_bench/*.csv text eol=lf
