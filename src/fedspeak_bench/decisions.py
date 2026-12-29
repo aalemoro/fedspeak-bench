@@ -18,9 +18,11 @@ on that day or up to two days before it; :func:`decide` refuses to guess
 when there is none.
 
 The record starts with the meeting of 3-4 February 1994, the first for which
-the Board's pages hold a statement: before it the Committee did not announce
-its decisions, and most of the changes of 1990 to 1993 in the archive fall
-on days with no meeting.
+the Board's pages hold a statement. The archive lists 18 changes before it,
+from 1990 to 1993: 4 are listed on the last day of a scheduled meeting or up
+to two days later, 7 that close to a conference call, and 7 with no meeting
+or call in reach. A question "what was decided at the meeting of this day"
+has no answer for those.
 
 Nothing here downloads anything: the functions take the text of a page.
 """

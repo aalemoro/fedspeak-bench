@@ -291,6 +291,16 @@ def test_the_1990s_before_the_first_statement_cannot_be_decided_this_way(changes
     meetings = [m for year in range(1990, 1995) for m in decisions.parse_history(page(f"fomchistorical{year}.htm"))]
     with pytest.raises(DecisionError, match="1990-07-13 has no meeting or call"):
         decisions.decide(meetings, changes, since=D(1990, 1, 1))
+    # The figures of the module's first lines: of the 18 changes before February 1994,
+    # 4 are listed at a scheduled meeting, 7 at a conference call, 7 at neither.
+    early = [change for change in changes if change.day < decisions.FIRST]
+    at = lambda change, kind: any(m.kind == kind and 0 <= (change.day - m.last).days <= decisions.WINDOW for m in meetings)
+    at_meeting = [change for change in early if at(change, "meeting")]
+    at_call = [change for change in early if at(change, "conference call") and not at(change, "meeting")]
+    assert (len(early), len(at_meeting), len(at_call)) == (18, 4, 7)
+    assert sorted(change.day for change in early if change not in at_meeting + at_call) == [
+        D(1990, 7, 13), D(1990, 10, 29), D(1991, 3, 8), D(1991, 12, 6), D(1991, 12, 20), D(1992, 4, 9), D(1992, 9, 4),
+    ]  # fmt: skip
 
 
 # The table of the package ----------------------------------------------------
