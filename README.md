@@ -9,50 +9,44 @@ What do language models make of central-bank language? Two questions, kept apart
 - **Reading.** Given a sentence from an FOMC communication, does a classifier call it hawkish, dovish or neutral the way trained human annotators did?
 - **Remembering.** Given only a meeting date and no text, does a model already know what the FOMC decided? Where it does, a "forecast" of that decision by the same model is recall, not prediction.
 
-The reading part so far, on the 496 test sentences of Shah, Paturi and Chava (2023): small open models, run on a CPU through [Ollama](https://ollama.com) and each asked in two wordings, beside two baselines that need no model.
+The reading part so far, on the 496 test sentences of Shah, Paturi and Chava (2023): eight small open models, run on a CPU through [Ollama](https://ollama.com) and each asked in up to four wordings, beside two baselines that need no model. The figures are weighted F1.
 
 <!-- checked: offline -->
 ```console
-$ fedspeak-bench leaderboard
+$ fedspeak-bench leaderboard --by-wording
 496 sentences, the test split of gtfintechlab/fomc_communication: 135 dovish, 114 hawkish, 247 neutral
 
-    classifier                wording      accuracy              weighted F1           answers d/h/n  unreadable
- 1  qwen2.5:7b                paper        0.639 [0.596, 0.680]  0.614 [0.566, 0.660]      62/91/343           0
- 2  word list (cbdiff 0.1.0)  -            0.619 [0.575, 0.661]  0.608 [0.562, 0.652]     79/110/307           0
- 3  qwen2.5:7b                definitions  0.615 [0.571, 0.657]  0.576 [0.525, 0.626]      55/56/385           0
- 4  gemma3:4b                 definitions  0.577 [0.533, 0.619]  0.568 [0.521, 0.614]     69/171/256           0
- 5  llama3.2:3b               definitions  0.558 [0.514, 0.602]  0.553 [0.508, 0.596]     234/45/217           0
- 6  gemma3:4b                 paper        0.476 [0.432, 0.520]  0.474 [0.428, 0.518]     270/98/128           0
- 7  llama3.2:3b               paper        0.528 [0.484, 0.572]  0.468 [0.422, 0.516]      176/3/317           0
- 8  gemma3:1b                 definitions  0.500 [0.456, 0.544]  0.432 [0.385, 0.478]      1/198/296           1
- 9  qwen2.5:1.5b              paper        0.508 [0.464, 0.552]  0.416 [0.369, 0.466]       97/0/399           0
-10  qwen2.5:0.5b              definitions  0.460 [0.416, 0.504]  0.402 [0.356, 0.448]      182/0/314           0
-11  qwen2.5:0.5b              paper        0.421 [0.379, 0.465]  0.358 [0.313, 0.403]      4/149/342           1
-12  smollm2:1.7b              paper        0.373 [0.332, 0.416]  0.356 [0.314, 0.399]     230/37/229           0
-13  qwen2.5:1.5b              definitions  0.369 [0.328, 0.412]  0.338 [0.292, 0.384]      370/56/70           0
-14  majority class (neutral)  -            0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
-15  smollm2:1.7b              definitions  0.498 [0.454, 0.542]  0.331 [0.281, 0.379]        0/0/496           0
-16  gemma3:1b                 paper        0.276 [0.239, 0.317]  0.193 [0.151, 0.234]      30/441/25           0
-17  llama3.2:1b               definitions  0.230 [0.195, 0.269]  0.090 [0.064, 0.118]        5/491/0           0
-18  llama3.2:1b               paper        0.230 [0.195, 0.269]  0.086 [0.062, 0.113]        0/496/0           0
+    classifier                paper  definitions  definitions-dnh  definitions-nhd   mean  lowest to highest
+ 1  word list (cbdiff 0.1.0)      -            -                -                -  0.608  -
+ 2  qwen2.5:7b                0.614        0.576            0.525            0.477  0.548  0.477 to 0.614
+ 3  gemma3:4b                 0.474        0.568                -                -  0.521  0.474 to 0.568
+ 4  llama3.2:3b               0.468        0.553            0.551            0.483  0.514  0.468 to 0.553
+ 5  qwen2.5:0.5b              0.358        0.402            0.431            0.380  0.393  0.358 to 0.431
+ 6  qwen2.5:1.5b              0.416        0.338            0.449            0.227  0.357  0.227 to 0.449
+ 7  gemma3:1b                 0.193        0.432            0.426            0.377  0.357  0.193 to 0.432
+ 8  smollm2:1.7b              0.356        0.331            0.396            0.336  0.355  0.331 to 0.396
+ 9  majority class (neutral)      -            -                -                -  0.331  -
+10  llama3.2:1b               0.086        0.090            0.152            0.086  0.103  0.086 to 0.152
 
-Best weighted F1 first. Intervals: 95%; Wilson for accuracy, bootstrap percentile for F1.
-answers d/h/n: how many sentences got each answer, in the order dovish/hawkish/neutral.
-An unreadable reply names no label, or more than one, and counts as wrong.
-Each line is a file of the package's results folder: it says which build of the model answered, in which wording, with which settings, and holds its answers.
+Weighted F1 of each classifier in each wording it was asked in; best mean first.
+A baseline is not asked anything: it has one figure, under mean.
+Each figure is a file of the package's results folder; `fedspeak-bench leaderboard` lists them with intervals and answers.
 ```
 
-Eight models, each asked in two wordings, and none is told apart from the word list on the side of doing better. The word list is a list of phrases with no model behind it. One line is above it, `qwen2.5:7b` in the paper's wording, by 0.006 with an interval for the difference from -0.046 to +0.060; three more lines, all from the three largest models, are below it by less than their intervals can tell. The other twelve are clearly below. Two models give nearly every sentence one label, whatever it says: look at the `answers` column. And a model's two wordings can land far apart, in either direction. [Local models](#local-models) says what was run, how, and what the table does not show.
+No model is told apart from the word list on the side of doing better, and the word list is a list of phrases with no model behind it. One figure of thirty is above it: `qwen2.5:7b` in the paper's wording, 0.006 higher, with an interval for the difference from -0.046 to +0.060. The same model scores 0.576 in this project's own wording and 0.477 when that wording names the three labels in another order. That is the second thing the table shows: **a model's score is as much the wording's as the model's.** `qwen2.5:1.5b` scores 0.338, 0.449 and 0.227 on three wordings that differ only in the order of the labels. And asked again in the very same way, a model can answer otherwise: on another processor, one model gave another label to 40 of the 496 sentences. [Local models](#local-models) has what was run and how, [The order of the labels](#the-order-of-the-labels) and [Asked again](#asked-again) the two findings.
 
-Each line is a small file with the model's answers, which anyone with the dataset can score again. This split is the word list's best of the paper's three, and the paper's figure for zero-shot ChatGPT is recomputed from its authors' files (0.5868, as published) under [Beside the published figures](#beside-the-published-figures).
+The remembering part has its first piece: what the FOMC decided at each of 273 meetings since February 1994, read from the Federal Reserve's own pages ([Remembering: the decisions](#remembering-the-decisions)). No model has been asked about them yet.
+
+Each figure is a small file with the model's answers, which anyone with the dataset can score again. This split is the word list's best of the paper's three, and the paper's figure for zero-shot ChatGPT is recomputed from its authors' files (0.5868, as published) under [Beside the published figures](#beside-the-published-figures).
 
 ## Try it
 
-One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard` prints the table above from the results files that ship with the package, and `baselines --sample` scores 24 sentences that ship with it.
+One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard --by-wording` prints the table above from the results files that ship with the package (`leaderboard` lists every file with its intervals and answers), `decisions` prints the FOMC's record, and `baselines --sample` scores 24 sentences that ship with the package.
 
 ```console
 $ pip install git+https://github.com/aalemoro/fedspeak-bench.git
-$ fedspeak-bench leaderboard
+$ fedspeak-bench leaderboard --by-wording
+$ fedspeak-bench decisions --year 2022
 ```
 
 <!-- checked: offline -->
@@ -79,7 +73,7 @@ Started on 27 December 2026 and under construction. What exists today:
 - two baselines that need no model: the majority class and a word list;
 - accuracy, macro F1 and weighted F1, each with a 95% interval, and a paired comparison of two classifiers on the same sentences;
 - the rule that reads a model's reply as a label, and the replies of ChatGPT that the paper's authors publish, scored with it on the paper's three test splits;
-- `read`, which asks a model of a local Ollama server in one of two wordings, and the first results: eight small open models, from 0.5 to 7.6 billion parameters, each in both wordings;
+- `read`, which asks a model of a local Ollama server in one of four wordings, and the results so far: eight small open models, from 0.5 to 7.6 billion parameters, seven of them in all four wordings and one in two;
 - results kept as small files that hold a classifier's answers and can be scored again by anyone who downloads the dataset;
 - `compare`, which counts the sentences on which runs of the same model, asked the same way, gave another answer;
 - for the remembering part, the right answers: what the FOMC decided at each of 273 meetings and calls from February 1994 to December 2026, read from the Federal Reserve's own pages (`decisions`);
@@ -185,16 +179,17 @@ $ fedspeak-bench leaderboard --results my-results
 
 The first command downloads the model (about 1 GB). The second prints its scores, how far it is from the word list on the same sentences, how its replies begin, and writes a results file. The third lists the files of that folder as a table. Add `--sample` to try the 24 sentences of the package first, or `--limit 40` for the first 40 of the test split. The sentences go to the server on your machine and nowhere else: `read` refuses an address that is not a loopback address.
 
-**Two wordings.** A score belongs to a model and a wording, so every model is asked in both:
+**Four wordings.** A score belongs to a model and a wording, so every model is asked in more than one:
 
 - `paper` is the zero-shot prompt of Shah, Paturi and Chava (2023, section 4.4), word for word, with the typeset curly quotation marks written as straight ones. It tells the model to behave like an expert sentence classifier, names the labels in capitals, and asks for the label on the first line and a short explanation on the second. The wording is theirs.
-- `definitions` was written for this project. It says where the sentence comes from, defines the three labels by the policy the sentence points to, and asks for one word.
+- `definitions` was written for this project. It says where the sentence comes from, defines the three labels by the policy the sentence points to, and asks for one word. It names the labels in the order hawkish, dovish, neutral.
+- `definitions-dnh` and `definitions-nhd` are `definitions` with the same sentences in another order: dovish, neutral, hawkish and neutral, hawkish, dovish, both in the list of definitions and in the line that asks for one word. Across the three, each label is named first once, second once and last once.
 
-Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompts), and a results file names its wording by the SHA-256 of that text. `--prompt-file` takes a wording of your own.
+All four are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompts), and a results file names its wording by the SHA-256 of that text. `--prompt-file` takes a wording of your own.
 
 **The settings.** Temperature 0, seed 1, at most 48 tokens a reply, through `/api/generate`, which applies the model's own chat template and whatever system prompt its Ollama build carries. The paper allowed ChatGPT 1,000 tokens. Here the reply is cut much sooner: on a CPU the time goes into writing the explanation, and the label is asked for first. A results file counts the replies that were cut.
 
-**What was run.** The `Models` workflow of this repository on 28 December 2026 ([run 52236044426](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426), and [run 52236320896](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236320896) for one job whose download had failed): GitHub-hosted Linux runners with 4 processors and 16 GB of memory, no GPU, Ollama 0.40.26, one job for each model and wording, all 496 test sentences in each. The models are the builds the Ollama library gives for these names. The quickest job answered the 496 sentences in a minute and a half, the slowest in 84 minutes.
+**What was run.** The `Models` workflow of this repository: GitHub-hosted Linux runners with 4 processors and 16 GB of memory, no GPU, Ollama 0.40.26, one job for each model and wording, all 496 test sentences in each. The `paper` and `definitions` wordings ran on 28 December 2026 ([run 52236044426](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426), and [run 52236320896](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236320896) for one job whose download had failed); the two reordered wordings, and `definitions` twice more, on 29 December ([run 52458317528](https://github.com/aalemoro/fedspeak-bench/actions/runs/52458317528) and [run 52458327112](https://github.com/aalemoro/fedspeak-bench/actions/runs/52458327112)). The models are the builds the Ollama library gives for these names. The quickest job answered the 496 sentences in a minute and a half, the slowest in 84 minutes. `gemma3:4b` had not finished the two reordered wordings when this was written.
 
 | Model | Parameters | Quantisation | Digest |
 | --- | --- | --- | --- |
@@ -207,37 +202,119 @@ Both are text files in [`src/fedspeak_bench/prompts/`](src/fedspeak_bench/prompt
 | `qwen2.5:7b` | 7.6B | Q4_K_M | `845dbda0ea48` |
 | `smollm2:1.7b` | 1.7B | Q8_0 | `cef4a1e09247` |
 
-| Model | Wording | Weighted F1 | Minus the word list | Replies cut | Seconds | Tokens written |
-| --- | --- | --- | --- | --- | --- | --- |
-| `qwen2.5:7b` | paper | 0.614 | +0.006 [-0.046, +0.060] | 144 | 4,763 | 20,471 |
-| `qwen2.5:7b` | definitions | 0.576 | -0.032 [-0.084, +0.024] | 1 | 660 | 1,203 |
-| `gemma3:4b` | definitions | 0.568 | -0.040 [-0.097, +0.011] | 0 | 1,942 | 1,443 |
-| `llama3.2:3b` | definitions | 0.553 | -0.055 [-0.112, +0.004] | 0 | 752 | 1,505 |
-| `gemma3:4b` | paper | 0.474 | -0.135 [-0.197, -0.071] | 139 | 5,039 | 21,193 |
-| `llama3.2:3b` | paper | 0.468 | -0.140 [-0.198, -0.084] | 58 | 1,587 | 19,392 |
-| `gemma3:1b` | definitions | 0.432 | -0.176 [-0.230, -0.124] | 0 | 653 | 1,447 |
-| `qwen2.5:1.5b` | paper | 0.416 | -0.192 [-0.247, -0.137] | 458 | 1,699 | 23,691 |
-| `qwen2.5:0.5b` | definitions | 0.402 | -0.207 [-0.261, -0.153] | 0 | 90 | 1,356 |
-| `qwen2.5:0.5b` | paper | 0.358 | -0.250 [-0.307, -0.195] | 372 | 609 | 22,720 |
-| `smollm2:1.7b` | paper | 0.356 | -0.252 [-0.312, -0.194] | 184 | 1,644 | 20,625 |
-| `qwen2.5:1.5b` | definitions | 0.338 | -0.270 [-0.335, -0.207] | 0 | 229 | 1,844 |
-| `smollm2:1.7b` | definitions | 0.331 | -0.277 [-0.329, -0.223] | 0 | 334 | 1,002 |
-| `gemma3:1b` | paper | 0.193 | -0.415 [-0.476, -0.355] | 42 | 1,130 | 17,842 |
-| `llama3.2:1b` | definitions | 0.090 | -0.518 [-0.575, -0.461] | 0 | 272 | 1,983 |
-| `llama3.2:1b` | paper | 0.086 | -0.522 [-0.577, -0.465] | 34 | 570 | 5,951 |
+| Model | Wording | Weighted F1 | Minus the word list | Answers d/h/n | Unreadable | Replies cut | Seconds |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen2.5:7b` | paper | 0.614 | +0.006 [-0.046, +0.060] | 62/91/343 | 0 | 144 | 4,763 |
+| `qwen2.5:7b` | definitions | 0.576 | -0.032 [-0.084, +0.024] | 55/56/385 | 0 | 1 | 660 |
+| `gemma3:4b` | definitions | 0.568 | -0.040 [-0.097, +0.011] | 69/171/256 | 0 | 0 | 1,942 |
+| `llama3.2:3b` | definitions | 0.553 | -0.055 [-0.112, +0.004] | 234/45/217 | 0 | 0 | 752 |
+| `llama3.2:3b` | definitions-dnh | 0.551 | -0.057 [-0.110, -0.003] | 115/155/226 | 0 | 0 | 297 |
+| `qwen2.5:7b` | definitions-dnh | 0.525 | -0.083 [-0.135, -0.030] | 83/16/397 | 0 | 1 | 1,148 |
+| `llama3.2:3b` | definitions-nhd | 0.483 | -0.125 [-0.183, -0.071] | 170/9/317 | 0 | 0 | 521 |
+| `qwen2.5:7b` | definitions-nhd | 0.477 | -0.131 [-0.189, -0.077] | 28/28/440 | 0 | 0 | 1,107 |
+| `gemma3:4b` | paper | 0.474 | -0.135 [-0.197, -0.071] | 270/98/128 | 0 | 139 | 5,039 |
+| `llama3.2:3b` | paper | 0.468 | -0.140 [-0.198, -0.084] | 176/3/317 | 0 | 58 | 1,587 |
+| `qwen2.5:1.5b` | definitions-dnh | 0.449 | -0.159 [-0.218, -0.100] | 259/58/179 | 0 | 0 | 261 |
+| `gemma3:1b` | definitions | 0.432 | -0.176 [-0.230, -0.124] | 1/198/296 | 1 | 0 | 653 |
+| `qwen2.5:0.5b` | definitions-dnh | 0.431 | -0.177 [-0.232, -0.122] | 204/1/291 | 0 | 0 | 117 |
+| `gemma3:1b` | definitions-dnh | 0.426 | -0.182 [-0.240, -0.126] | 116/17/362 | 1 | 0 | 688 |
+| `qwen2.5:1.5b` | paper | 0.416 | -0.192 [-0.247, -0.137] | 97/0/399 | 0 | 458 | 1,699 |
+| `qwen2.5:0.5b` | definitions | 0.402 | -0.207 [-0.261, -0.153] | 182/0/314 | 0 | 0 | 90 |
+| `smollm2:1.7b` | definitions-dnh | 0.396 | -0.213 [-0.265, -0.163] | 96/0/400 | 0 | 0 | 616 |
+| `qwen2.5:0.5b` | definitions-nhd | 0.380 | -0.228 [-0.285, -0.172] | 269/0/227 | 0 | 0 | 136 |
+| `gemma3:1b` | definitions-nhd | 0.377 | -0.231 [-0.287, -0.173] | 7/14/475 | 0 | 0 | 876 |
+| `qwen2.5:0.5b` | paper | 0.358 | -0.250 [-0.307, -0.195] | 4/149/342 | 1 | 372 | 609 |
+| `smollm2:1.7b` | paper | 0.356 | -0.252 [-0.312, -0.194] | 230/37/229 | 0 | 184 | 1,644 |
+| `qwen2.5:1.5b` | definitions | 0.338 | -0.270 [-0.335, -0.207] | 370/56/70 | 0 | 0 | 229 |
+| `smollm2:1.7b` | definitions-nhd | 0.336 | -0.273 [-0.324, -0.216] | 1/0/495 | 0 | 0 | 418 |
+| `smollm2:1.7b` | definitions | 0.331 | -0.277 [-0.329, -0.223] | 0/0/496 | 0 | 0 | 334 |
+| `qwen2.5:1.5b` | definitions-nhd | 0.227 | -0.381 [-0.446, -0.314] | 459/1/36 | 0 | 0 | 265 |
+| `gemma3:1b` | paper | 0.193 | -0.415 [-0.476, -0.355] | 30/441/25 | 0 | 42 | 1,130 |
+| `llama3.2:1b` | definitions-dnh | 0.152 | -0.456 [-0.515, -0.397] | 229/105/0 | 162 | 0 | 404 |
+| `llama3.2:1b` | definitions | 0.090 | -0.518 [-0.575, -0.461] | 5/491/0 | 0 | 0 | 272 |
+| `llama3.2:1b` | definitions-nhd | 0.086 | -0.522 [-0.577, -0.465] | 0/496/0 | 0 | 0 | 408 |
+| `llama3.2:1b` | paper | 0.086 | -0.522 [-0.577, -0.465] | 0/496/0 | 0 | 34 | 570 |
 
-**What the table at the top shows.**
+"Minus the word list" is the difference in weighted F1 on the same sentences, with a 95% interval from drawing the sentences again with both answers. `fedspeak-bench leaderboard` prints these files as a list with the intervals of each score.
 
-- **The word list is not beaten.** One line of sixteen is above it: `qwen2.5:7b` in the `paper` wording, 0.006 higher on the same sentences, with a paired interval from −0.046 to +0.060. Three more are below it with intervals that contain 0: `qwen2.5:7b`, `gemma3:4b` and `llama3.2:3b` in the `definitions` wording (0.032, 0.040 and 0.055 below; the last one barely, −0.112 to +0.004). For the other twelve lines the interval lies below 0.
-- **One label for everything.** `llama3.2:1b` answers hawkish to 491 of 496 sentences in one wording and to all 496 in the other. `smollm2:1.7b` answers neutral to all 496 in the `definitions` wording, so its score is the majority class's to the last digit; in the `paper` wording it spreads its answers (230, 37, 229) and scores 0.356. A score of 0.331 can come from reading nothing.
-- **The wording moves the answers, and not in one direction.** Five models score higher in `definitions` and three in `paper`. `gemma3:1b` scores 0.432 in `definitions` and 0.193 in `paper`, where it calls 441 of the 496 sentences hawkish against 198. `gemma3:4b` drops from 0.568 to 0.474 and `llama3.2:3b` from 0.553 to 0.468; `qwen2.5:7b` rises from 0.576 to 0.614 and `qwen2.5:1.5b` from 0.338 to 0.416. `qwen2.5:0.5b` never says hawkish in `definitions` (182 dovish, 314 neutral) and almost never says dovish in `paper` (4 dovish, 149 hawkish, 342 neutral). The human labels are 135, 114 and 247.
-- **Naming hawkish first does not explain it.** Both wordings name hawkish first, the `paper` one in capitals. In that wording `gemma3:1b` and `llama3.2:1b` call nearly everything hawkish, while `qwen2.5:1.5b` never says hawkish (97 dovish, 399 neutral) and `llama3.2:3b` says it 3 times in 496. What the order of the labels does to each model is an open item of the roadmap, not a finding.
-- **Size helps only from a few billion parameters.** The three largest models (3.2, 3.9 and 7.6 billion parameters) hold the six best lines. Below them size does not order the scores: in the `definitions` wording `qwen2.5:1.5b` calls 370 sentences dovish and scores below the model a third of its size. Even the best, `qwen2.5:7b`, answers neutral 343 and 385 times where 247 sentences are.
-- **Low scores are wrong answers, not unread ones.** Two replies in all could not be read as a label.
+**What the tables show.**
+
+- **The word list is not beaten.** One line of thirty is above it: `qwen2.5:7b` in the `paper` wording, 0.006 higher on the same sentences, with a paired interval from −0.046 to +0.060. Three more are below it with intervals that contain 0: `qwen2.5:7b`, `gemma3:4b` and `llama3.2:3b` in the `definitions` wording (0.032, 0.040 and 0.055 below; the last one barely, −0.112 to +0.004). For the other twenty-six lines the interval lies below 0.
+- **One label for everything.** `llama3.2:1b` answers hawkish to 491 or all 496 sentences in three of its four wordings. `smollm2:1.7b` answers neutral to 496, 400 and 495 sentences in the three `definitions` wordings, so its score there is the majority class's or close to it; in the `paper` wording it spreads its answers (230, 37, 229) and scores 0.356. A score of 0.331 can come from reading nothing.
+- **The wording moves the answers, and not in one direction.** Between `definitions` and `paper`, five models score higher in the first and three in the second. `gemma3:1b` scores 0.432 in `definitions` and 0.193 in `paper`, where it calls 441 of the 496 sentences hawkish against 198. `gemma3:4b` drops from 0.568 to 0.474 and `llama3.2:3b` from 0.553 to 0.468; `qwen2.5:7b` rises from 0.576 to 0.614 and `qwen2.5:1.5b` from 0.338 to 0.416. The human labels are 135, 114 and 247.
+- **Size helps only from a few billion parameters.** The three largest models (3.2, 3.9 and 7.6 billion parameters) hold the ten best lines. Below them size does not order the scores: in the `definitions` wording `qwen2.5:1.5b` calls 370 sentences dovish and scores below the model a third of its size. Even the best, `qwen2.5:7b`, answers neutral between 343 and 440 times where 247 sentences are.
+- **Low scores are wrong answers, not unread ones, with one exception.** Three replies in twenty-nine of the thirty runs could not be read as a label. In the thirtieth, `llama3.2:1b` in `definitions-dnh`, 162 replies open with "hovish", which is neither label.
 - **The explanation is what takes the time.** In the `paper` wording `qwen2.5:0.5b` wrote 22,720 tokens against 1,356 and took 609 seconds against 90; 372 of its 496 replies ran into the limit of 48 tokens, and all but one of the 496 could still be read. `qwen2.5:7b` took 79 minutes in that wording against 11, and `qwen2.5:1.5b` ran into the limit in 458 of 496 replies.
-- **Temperature 0 did not make a run repeatable.** Five combinations of model and wording were run twice that day, because the first run was stopped and started again. Four gave every sentence the same label both times: two on the same model of processor, two on different AMD processors. `qwen2.5:1.5b` in the `definitions` wording gave another label to 40 of the 496 sentences, with the same build, the same seed and the same version of Ollama: weighted F1 0.368 in [one job](https://github.com/aalemoro/fedspeak-bench/actions/runs/52234984039/job/161531194442) and 0.338 in [the other](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426/job/161534508694), the one in the table. The two jobs ran on different processors, an AMD EPYC 9V74 and an Intel Xeon 6975P-C. That is not enough to name the cause: the two pairs that agreed across processors are the two models that give one label to everything, which would hide a small difference. It is enough to say that one run is one draw, and that 0.03 between two models at this size may be the machine.
 
 For scale: zero-shot ChatGPT-3.5-Turbo, asked in May 2023 in the `paper` wording with room for 1,000 tokens, scores 0.589 on these 496 sentences, recomputed from the replies the paper's authors publish (next section). That is also below the word list on this split, and not told apart from it. `qwen2.5:7b`, a model that runs on a laptop, scores 0.614 in the same wording with 48 tokens; the two figures stand side by side and were not compared sentence by sentence.
+
+### The order of the labels
+
+The three `definitions` wordings hold the same sentences and differ only in the order in which they name hawkish, dovish and neutral. Seven models have answered all three (answers as dovish/hawkish/neutral):
+
+| Model | hawkish, dovish, neutral | dovish, neutral, hawkish | neutral, hawkish, dovish | Weighted F1 |
+| --- | --- | --- | --- | --- |
+| `qwen2.5:7b` | 55/56/385 | 83/16/397 | 28/28/440 | 0.576, 0.525, 0.477 |
+| `llama3.2:3b` | 234/45/217 | 115/155/226 | 170/9/317 | 0.553, 0.551, 0.483 |
+| `gemma3:1b` | 1/198/296 | 116/17/362 | 7/14/475 | 0.432, 0.426, 0.377 |
+| `qwen2.5:0.5b` | 182/0/314 | 204/1/291 | 269/0/227 | 0.402, 0.431, 0.380 |
+| `qwen2.5:1.5b` | 370/56/70 | 259/58/179 | 459/1/36 | 0.338, 0.449, 0.227 |
+| `smollm2:1.7b` | 0/0/496 | 96/0/400 | 1/0/495 | 0.331, 0.396, 0.336 |
+| `llama3.2:1b` | 5/491/0 | 229/105/0 (162 unreadable) | 0/496/0 | 0.090, 0.152, 0.086 |
+
+- **The order alone moves a score by up to 0.22.** `qwen2.5:1.5b` goes from 0.449 to 0.227, `qwen2.5:7b` from 0.576 to 0.477. The four lines that are not told apart from the word list are all in wordings that name hawkish first; in the two other orders `qwen2.5:7b` and `llama3.2:3b` are below it with intervals that leave out 0.
+- **Two models lean to the label named first.** For `gemma3:1b` and `qwen2.5:7b`, each of the three labels gets its most answers in the wording that names it first: `gemma3:1b` says hawkish 198, 17 and 14 times, dovish 1, 116 and 7 times.
+- **The others do not follow the order in any simple way.** `qwen2.5:1.5b` says dovish most often when dovish is named last (459) and least often when it is named first (259). `llama3.2:3b` says hawkish 155 times when hawkish is named last and 9 times when it is second. `qwen2.5:0.5b` says hawkish once in 1,488 answers, wherever the word stands. `smollm2:1.7b` answers neutral nearly always, wherever it stands. `llama3.2:1b` calls everything hawkish when hawkish is named first or second; when it is named last it writes "dovish" 229 times, "hawkish" 105 times and "hovish" 162 times.
+- **What this is not.** Three orders of six, one run each, and the runs are not repeatable to the last answer (next section). It shows that these scores depend on the order of three words in the prompt; it does not measure how much for any one model.
+
+### Asked again
+
+Temperature 0 and a fixed seed do not make a run repeatable. The `definitions` wording was run up to four times for each model: on 28 December, in a run of that day that was stopped early, and twice on 29 December (the stopped run also left a second run of `llama3.2:1b` in the `paper` wording). The files of the repeats are in [`repeats/`](repeats), one folder for each run of the workflow, and `compare` counts the sentences that did not get the same answer in every run. In a clone of this repository:
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench compare src/fedspeak_bench/results repeats/52234984039 repeats/52458317528 repeats/52458327112
+The same sentences answered more than once: files with the same name in src/fedspeak_bench/results, repeats/52234984039, repeats/52458317528, repeats/52458327112
+
+classifier    wording      sentences  runs  asked the same way  weighted F1     another answer
+gemma3:1b     definitions        496     2  yes                 0.430 to 0.432  15 (3.0%)
+gemma3:4b     definitions        496     2  yes                 0.568           0
+llama3.2:1b   definitions        496     4  yes                 0.086 to 0.090  1 (0.2%)
+llama3.2:1b   paper              496     2  yes                 0.086           0
+llama3.2:3b   definitions        496     3  yes                 0.553 to 0.559  15 (3.0%)
+qwen2.5:0.5b  definitions        496     4  yes                 0.402           0
+qwen2.5:1.5b  definitions        496     4  yes                 0.338 to 0.368  40 (8.1%)
+qwen2.5:7b    definitions        496     3  yes                 0.576           0
+smollm2:1.7b  definitions        496     4  yes                 0.331           0
+
+another answer: the sentences that did not get the same answer in every run.
+asked the same way: the files name the same build of the model, the same wording, settings and server.
+5 of 9 gave every sentence the same answer in every run.
+
+Where the runs differ, run by run:
+
+classifier    wording      from                        weighted F1  answers d/h/n  differs from the first on  date        processor
+gemma3:1b     definitions  src/fedspeak_bench/results  0.432            1/198/296                          -  2026-12-28  not recorded
+gemma3:1b     definitions  repeats/52458317528         0.430            1/206/287                         15  2026-12-29  AMD EPYC 7763 64-Core Processor
+llama3.2:1b   definitions  src/fedspeak_bench/results  0.090              5/491/0                          -  2026-12-28  not recorded
+llama3.2:1b   definitions  repeats/52234984039         0.090              5/491/0                          0  2026-12-28  not recorded
+llama3.2:1b   definitions  repeats/52458317528         0.086              4/492/0                          1  2026-12-29  AMD EPYC 7763 64-Core Processor
+llama3.2:1b   definitions  repeats/52458327112         0.090              5/491/0                          0  2026-12-29  AMD EPYC 9V74 80-Core Processor
+llama3.2:3b   definitions  src/fedspeak_bench/results  0.553           234/45/217                          -  2026-12-28  not recorded
+llama3.2:3b   definitions  repeats/52458317528         0.559           233/50/213                         15  2026-12-29  AMD EPYC 7763 64-Core Processor
+llama3.2:3b   definitions  repeats/52458327112         0.553           234/45/217                          0  2026-12-29  AMD EPYC 9V45 96-Core Processor
+qwen2.5:1.5b  definitions  src/fedspeak_bench/results  0.338            370/56/70                          -  2026-12-28  not recorded
+qwen2.5:1.5b  definitions  repeats/52234984039         0.368            352/67/77                         40  2026-12-28  not recorded
+qwen2.5:1.5b  definitions  repeats/52458317528         0.338            370/56/70                          0  2026-12-29  Intel(R) Xeon(R) 6973P-C
+qwen2.5:1.5b  definitions  repeats/52458327112         0.338            370/56/70                          0  2026-12-29  Intel(R) Xeon(R) 6975P-C
+
+In one place only, not compared: 23 files.
+```
+
+- **Five of nine gave the same 496 answers every time; four did not.** `qwen2.5:1.5b` gave another label to 40 sentences in one run of four, which moves its weighted F1 from 0.338 to 0.368. `gemma3:1b` and `llama3.2:3b` each changed 15 answers in one run, `llama3.2:1b` one.
+- **The same processor, the same answers.** A hosted runner is whatever machine GitHub assigns. The files of 29 December record the processor; for those of 28 December it is in the job logs, and [`repeats/README.md`](repeats/README.md) lists it for every run. Among the 28 runs compared here there are 6 pairs of runs of one model on the same model of processor, and all 6 agree on every sentence. Of the 27 pairs on different processors, 18 agree and 9 do not. `qwen2.5:1.5b` gave the same answers on three Intel Xeon processors (a 6975P-C twice, a 6973P-C) and the other answers on an AMD EPYC 9V74; `llama3.2:3b` the same on an Intel Xeon Platinum 8370C and an AMD EPYC 9V45, others on an AMD EPYC 7763.
+- **What it means for the tables.** A run is one draw. The intervals on this page come from drawing the sentences again, not the machine, so they do not include this. A difference of 0.03 between two models of this size may be the processor.
+- **What it does not show.** That the processor is the cause: no run chose its machine, and nothing else was held fixed on purpose beyond the model's build, the wording, the settings and the version of Ollama.
 
 ## Beside the published figures
 
@@ -486,7 +563,7 @@ Source: Board of Governors of the Federal Reserve System, the pages Open Market 
 
 **Where it comes from.** Two kinds of pages of the Board of Governors. The table of changes of the target on [Open Market Operations](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) and its [archive](https://www.federalreserve.gov/monetarypolicy/openmarket_archive.htm) gives every change since 1990: a day, an increase or a decrease in basis points, the new level. The [calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) and the page of historical materials of each year give the meetings, the conference calls, the unscheduled meetings, the notation votes and the one cancelled meeting. A scheduled meeting for which the table shows no change is a hold.
 
-**Which change belongs to which meeting.** The table does not say, and its days are not always the meeting's. Through 2008 a change is listed on the day it was announced. From 2015 it is listed on the day after the meeting. The cut of the unscheduled meeting that the Board's pages date 2 March 2020 is listed under 4 March, with a footnote that the day was corrected from 3 March. So a change goes to the last meeting or call that ended on its day or up to two days before, and a change that finds none stops the program. All 93 changes since February 1994 find exactly one.
+**Which change belongs to which meeting.** The table does not say, and its days are not always the meeting's. Through 2008 a change made at a scheduled meeting is listed under the meeting's last day; from 2015 under the day after it. The cut of the unscheduled meeting that the Board's pages date 2 March 2020 is listed under 4 March, with a footnote that the day was corrected from 3 March. So a change goes to the last meeting or call that ended on its day or up to two days before, and a change that finds none stops the program. All 93 changes since February 1994 find exactly one.
 
 **Where it starts.** With the meeting of 3-4 February 1994, the first for which the Board's pages hold a statement. The archive lists 18 changes from 1990 to 1993; 7 of them have no meeting or call in the two days before them, so "what was decided at the meeting of this day" has no answer there.
 
@@ -527,9 +604,9 @@ A language model that has read the news up to its training cut-off may know what
 ## Limitations
 
 - **Small models, on a CPU.** The models run here have between half a billion and a few billion parameters, in the quantised builds the Ollama library gives by default, because that is what a free CI runner without a GPU can run. Nothing here says how a large or a hosted model does. The only answers of a hosted model scored are ChatGPT's of May 2023, as the paper's authors publish them.
-- **Two wordings, and both name the labels in the same order.** Each model is asked in two wordings, and the two scores can be far apart; a third wording would give a third. Both wordings name hawkish first, and a model that leans on the order in which labels are named is not told apart from one that reads every sentence as hawkish. A wording that names the labels in another order is on the roadmap.
+- **Four wordings are four of many.** Each model is asked in up to four wordings and its scores can lie far apart; a fifth wording would give a fifth score. Three of the four differ only in the order of the labels, and that alone moves a score by up to 0.22 (see [The order of the labels](#the-order-of-the-labels)). The best figure of a model over its wordings is not its score: the table at the top is ordered by the mean.
 - **Replies cut at 48 tokens.** The paper's wording asks for the label and then an explanation; here the explanation is cut. A model that explains before it answers would be read as unreadable, and each file counts the replies that were cut.
-- **One run a model, and a run is not repeatable to the last answer.** Temperature 0 and a fixed seed, on one version of Ollama and one build of each model, named by its digest. One model run twice that way on two runners gave another label to 40 of 496 sentences (see [Local models](#local-models)); the intervals here do not include that. The same model in another quantisation, or served by other software, is another classifier.
+- **A run is not repeatable to the last answer.** Temperature 0 and a fixed seed, on one version of Ollama and one build of each model, named by its digest. Asked again the same way, four of nine combinations of model and wording changed between 1 and 40 of their 496 answers (see [Asked again](#asked-again)); the intervals here do not include that, and only the `definitions` wording was repeated. The same model in another quantisation, or served by other software, is another classifier.
 - **The models may have read the test.** The labelled sentences have been public since 2023, and the FOMC texts they come from for longer. The pages of the Ollama library state no training cut-off for these models, so it cannot be ruled out here that a model saw the sentences with their labels. A good score would not prove that a model reads Fedspeak; a bad one is not explained away by it.
 - **One test split.** 496 sentences give intervals about nine points wide. Differences smaller than that between two classifiers are not findings.
 - **One reference.** "Right" means agreeing with the labels of one team of annotators, who report agreeing with each other on about 91% of the split sentences before resolving their differences. The neutral class is by its definition a mix of "signals both ways" and "not about the policy stance".
