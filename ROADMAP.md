@@ -14,16 +14,17 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [x] A paired comparison of two classifiers on the same sentences (bootstrap of the difference), since overlapping intervals do not settle which is better
 - [x] Small open models run locally through Ollama in a workflow started by hand, on a CPU runner: model name, digest, quantisation, prompts and seed recorded with every result
 - [x] At least two wordings of the prompt for every model; refusals and unreadable answers counted, never dropped
-- [ ] A wording that names the three labels in another order: both wordings name hawkish first, and a small model that answers hawkish to nearly every sentence may be answering the order
+- [x] The same wording with the three labels named in each of three orders, every label first once, second once and last once: the order alone moves a score by up to 0.22 (`gemma3:4b` has two of the three still to finish)
 - [ ] The paper's wording with the paper's own limit of 1,000 tokens, on a model small enough to afford it, to see what the cut at 48 tokens costs
 - [ ] The same model in another quantisation, to see how much of a score is the build
-- [ ] Every model run more than once on purpose: at temperature 0 one model gave another label to 40 of 496 sentences on another runner
+- [x] Every model run more than once on purpose in one wording, and `compare` to count the sentences on which runs differ: four of nine combinations changed between 1 and 40 of 496 answers, never between two runs on the same model of processor
+- [ ] The repeats extended to the other wordings, and enough runs for each model to give a score with the spread between runs beside it
 - [ ] Scores by source (minutes, press conferences, speeches) and by year, where the sample allows it
 - [ ] Hosted models, only when a key is present as a repository secret
 
 ## Remembering
 
-- [ ] What the FOMC decided at each meeting, read from the Federal Reserve's own pages (raise, hold or lower, and by how much), with tests on recorded pages
+- [x] What the FOMC decided at each meeting, read from the Federal Reserve's own pages (raise, hold or lower, and by how much), with tests on recorded pages: 273 decisions from February 1994 to December 2026, and `decisions --rebuild` to check the table against the pages again
 - [ ] The question put to a model with a date and no text, in at least two wordings; answers read by a documented rule
 - [ ] Share of right answers by year, set against the training cut-off the model's publisher states, with intervals
 - [ ] The look-ahead problem explained from the papers this builds on, each read before being cited
@@ -31,6 +32,7 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 ## Results and reach
 
 - [x] Result tables committed as small files of this project's own making (never by a workflow), each with what produced it, and scored again from their answers by `leaderboard --recompute`
+- [x] The leaderboard turned on its side (`leaderboard --by-wording`): a line a model, a column a wording
 - [ ] A static leaderboard page, built from those tables and published with GitHub Pages through artifact deployment
 - [ ] Use from an AI agent: JSON from every command, an MCP server over stdio for the read-only operations, and an Agent Skill
 - [x] A logo, and a README whose shown outputs are compared with the commands (offline ones by the tests, the dataset's by the `Live data` workflow)
