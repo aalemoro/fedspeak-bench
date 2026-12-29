@@ -75,3 +75,22 @@ def test_every_option_of_the_command_is_in_the_readme():
             for option in action.option_strings:
                 if option.startswith("--") and option != "--help":
                     assert f"`{option}" in README, f"{name} {option}"
+
+
+def _anchor(heading):
+    """The anchor GitHub gives a heading: lower case, punctuation dropped, spaces as hyphens."""
+    text = re.sub(r"`", "", heading).strip().lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def test_links_inside_the_page_and_into_the_repository_lead_somewhere():
+    anchors = {_anchor(heading) for heading in re.findall(r"^#{1,6} (.+)$", README, re.MULTILINE)}
+    targets = re.findall(r"\]\(([^)\s]+)\)", README) + re.findall(r'(?:src|href)="([^"]+)"', README)
+    inside = [target[1:] for target in targets if target.startswith("#")]
+    assert len(inside) >= 5
+    for anchor in inside:
+        assert anchor in anchors, f"no heading for #{anchor}"
+    local = [target for target in targets if not target.startswith(("#", "http://", "https://"))]
+    assert len(local) >= 5
+    for target in local:
+        assert (ROOT / target.split("#")[0]).exists(), f"no such file: {target}"
