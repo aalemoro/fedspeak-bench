@@ -314,6 +314,7 @@ What to keep in mind:
 | `fedspeak-bench published` | Scores the answers of ChatGPT that the paper's authors publish, and the two baselines, on the paper's three test splits, and sets the means beside the paper's figures. |
 | `fedspeak-bench read` | Asks a model held by an Ollama server on this machine for the label of every sentence, and scores its replies beside the two baselines. |
 | `fedspeak-bench leaderboard` | Prints the recorded results, best first. Without options these are the files that ship with the package: no network and no model needed. |
+| `fedspeak-bench compare` | Counts the sentences that did not get the same answer in results files that answer the same sentences: the same model asked the same way more than once (folders), or any two files. |
 | `fedspeak-bench --version` | Prints the version. |
 
 Which sentences, for `baselines` and `read`:

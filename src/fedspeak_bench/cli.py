@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from . import data, ollama, prompts, published, results
+from . import data, ollama, prompts, published, repeats, results
 from .answers import read_label
 from .baselines import MajorityClass, WordList, word_list_identity
 from .data import DataError, Sentence
@@ -181,6 +181,22 @@ def _parser() -> argparse.ArgumentParser:
     _add_cache_options(board)
     board.add_argument("--json", action="store_true", help="print JSON instead of text")
     board.set_defaults(run=_leaderboard)
+
+    again = commands.add_parser(
+        "compare",
+        help="count the sentences on which runs of the same classifier gave another answer",
+        description=(
+            "Compare results files that answer the same sentences. Given folders, the files that have the same "
+            "name in two or more of them are compared: the same model, wording and sentences, run more than "
+            "once. Given files, those files are compared, whatever they are called. No network, no model and "
+            "no dataset are needed: the files hold the answers."
+        ),
+    )
+    again.add_argument(
+        "paths", nargs="+", type=Path, metavar="PATH", help="two or more results files, or two or more folders of them"
+    )
+    again.add_argument("--json", action="store_true", help="print JSON instead of text")
+    again.set_defaults(run=_compare)
 
     compare = commands.add_parser(
         "published",
@@ -694,6 +710,158 @@ def _leaderboard(args: argparse.Namespace) -> str:
         )
     lines.append("")
     return "\n".join(lines)
+
+
+def _compare(args: argparse.Namespace) -> str:
+    paths: list[Path] = args.paths
+    if len(paths) < 2:
+        raise ResultError("compare needs two or more results files, or two or more folders of them")
+    missing = [path for path in paths if not path.exists()]
+    if missing:
+        raise ResultError("no such file or folder: " + ", ".join(_shown(path) for path in missing))
+    folders = [path.is_dir() for path in paths]
+    if any(folders) and not all(folders):
+        raise ResultError("give either files or folders, not both: " + ", ".join(_shown(path) for path in paths))
+    shown = [_shown(path) for path in paths]
+
+    # name -> the runs that answer under that name, as (where it was read, the file)
+    groups: dict[str, list[tuple[str, dict[str, object]]]] = {}
+    if all(folders):
+        for path, where in zip(paths, shown):
+            for document in results.load_all(path):
+                groups.setdefault(results.file_name(document), []).append((where, document))
+    else:
+        groups["-"] = [(where, results.read(path)) for path, where in zip(paths, shown)]
+    alone = {name: runs[0][0] for name, runs in groups.items() if len(runs) < 2}
+    groups = {name: runs for name, runs in groups.items() if len(runs) > 1}
+    if not groups:
+        raise ResultError("no file has the same name in two of these folders: " + ", ".join(shown))
+
+    compared = []
+    for name, runs in sorted(groups.items()):
+        parts = [held["sentences"] for _, held in runs]
+        if any(part != parts[0] for part in parts[1:]):
+            raise ResultError(
+                "these files do not answer the same sentences: " + ", ".join(f"{where}" for where, _ in runs)
+                + (f" ({name})" if name != "-" else "")
+            )
+        answers = [str(held["answers"]) for _, held in runs]
+        described = [held["classifier"] for _, held in runs]
+        unlike = sorted(
+            key for key in set().union(*described) if any(one.get(key) != described[0].get(key) for one in described[1:])
+        )
+        compared.append(
+            {
+                **({"file": name} if name != "-" else {}),
+                "classifier": _classifier_name(described[0]) if "name" not in unlike else "-",
+                "wording": (
+                    str((described[0].get("prompt") or {}).get("name", "-"))
+                    if len({str((one.get("prompt") or {}).get("name", "-")) for one in described}) == 1
+                    else "-"
+                ),
+                "sentences": parts[0],
+                "another_answer": repeats.unsettled(answers),
+                "asked_the_same_way": not unlike,
+                "differs_in": unlike,
+                "runs": [
+                    {
+                        "from": where,
+                        "classifier": _classifier_name(held["classifier"]),
+                        "wording": str((held["classifier"].get("prompt") or {}).get("name", "-")),
+                        "weighted_f1": held["score"]["weighted_f1"],
+                        "accuracy": held["score"]["accuracy"],
+                        "answers": {
+                            **{label: given.count(results.CODES[label]) for label in LABELS},
+                            "unreadable": given.count(results.UNREADABLE),
+                        },
+                        "differs_from_the_first": repeats.differing(answers[0], given),
+                        "date": (held.get("run") or {}).get("date"),
+                        "processor": (held.get("run") or {}).get("processor"),
+                        "served_by": held["classifier"].get("served_by"),
+                        "digest": held["classifier"].get("digest"),
+                    }
+                    for (where, held), given in zip(runs, answers)
+                ],
+                **({"crossed": repeats.crossed(answers[0], answers[1])} if len(runs) == 2 else {}),
+            }
+        )
+    settled = sum(group["another_answer"] == 0 for group in compared)
+
+    if args.json:
+        return _json({"compared": shown, "groups": compared, "in_one_place_only": alone})
+
+    lines: list[str] = []
+    if all(folders):
+        lines += [f"The same sentences answered more than once: files with the same name in {', '.join(shown)}", ""]
+    else:
+        lines += [f"The same sentences answered by {len(paths)} files: {', '.join(shown)}", ""]
+    table = [["classifier", "wording", "sentences", "runs", "asked the same way", "weighted F1", "another answer"]]
+    for group in compared:
+        scores = [run["weighted_f1"] for run in group["runs"]]
+        low, high = f"{min(scores):.3f}", f"{max(scores):.3f}"
+        n = group["sentences"]["n"]
+        table.append(
+            [
+                group["classifier"],
+                group["wording"],
+                f"{n:,}",
+                str(len(group["runs"])),
+                "yes" if group["asked_the_same_way"] else "no: " + ", ".join(group["differs_in"]),
+                low if low == high else f"{low} to {high}",
+                f"{group['another_answer']:,}" + (f" ({group['another_answer'] / n:.1%})" if group["another_answer"] else ""),
+            ]
+        )
+    lines += _columns(table, right={2, 3})
+    lines += [
+        "",
+        "another answer: the sentences that did not get the same answer in every run.",
+        "asked the same way: the files name the same build of the model, the same wording, settings and server.",
+        f"{settled} of {len(compared)} gave every sentence the same answer in every run.",
+    ]
+    moved = [group for group in compared if group["another_answer"]]
+    if moved:
+        lines += ["", "Where the runs differ, run by run:", ""]
+        table = [["classifier", "wording", "from", "weighted F1", _ANSWERED, "differs from the first on", "date", "processor"]]
+        for group in moved:
+            for run in group["runs"]:
+                counts = run["answers"]
+                table.append(
+                    [
+                        run["classifier"],
+                        run["wording"],
+                        run["from"],
+                        f"{run['weighted_f1']:.3f}",
+                        "/".join(str(counts[label]) for label in LABELS),
+                        f"{run['differs_from_the_first']:,}" if run is not group["runs"][0] else "-",
+                        run["date"] or "-",
+                        run["processor"] or "not recorded",
+                    ]
+                )
+        lines += _columns(table, right={4, 5})
+    if len(compared) == 1 and "crossed" in compared[0]:
+        crossed = compared[0]["crossed"]
+        names = {results.CODES[label]: label for label in LABELS} | {results.UNREADABLE: "unreadable"}
+        kept = [code for code in repeats.ORDER if code != results.UNREADABLE or any(crossed[code].values()) or any(row[code] for row in crossed.values())]
+        table = [["first \\ second"] + [names[code] for code in kept]]
+        table += [[names[one]] + [f"{crossed[one][other]:,}" for other in kept] for one in kept]
+        lines += ["", "How the answers of the first file became those of the second:", ""]
+        lines += _columns(table, right=set(range(1, len(kept) + 1)))
+    if alone:
+        lines += ["", f"In one place only, not compared: {len(alone)} " + ("file" if len(alone) == 1 else "files") + "."]
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _columns(table: Sequence[Sequence[str]], right: set[int] = frozenset()) -> list[str]:
+    """Rows of text as aligned columns, two spaces apart; the columns in ``right`` flush right."""
+    widths = [max(len(row[column]) for row in table) for column in range(len(table[0]))]
+    return [
+        "  ".join(
+            cell.rjust(width) if column in right else cell.ljust(width)
+            for column, (cell, width) in enumerate(zip(row, widths))
+        ).rstrip()
+        for row in table
+    ]
 
 
 _ANSWERED = "answers d/h/n"
