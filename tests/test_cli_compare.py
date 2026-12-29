@@ -157,3 +157,22 @@ def test_files_about_other_sentences_are_not_compared(tmp_path, capsys):
     shorter = results.write(tmp_path / "c", held("ddhh", of=8))
     assert main(["compare", str(one), str(shorter)]) == 1
     assert "do not answer the same sentences" in capsys.readouterr().err
+
+
+def test_the_repeats_kept_in_the_repository_repeat_files_of_the_package():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    packaged = {results.file_name(document): document for document in results.load_all()}
+    folders = sorted(path for path in (root / "repeats").iterdir() if path.is_dir())
+    assert len(folders) >= 3
+    listed = (root / "repeats" / "README.md").read_text(encoding="utf-8")
+    for folder in folders:
+        assert folder.name.isdigit() and f"actions/runs/{folder.name}" in listed
+        for path in sorted(folder.glob("*.json")):
+            document = results.read(path)
+            assert path.name == results.file_name(document)
+            # Asked the same way as the file of the package it repeats, about the same sentences.
+            assert document["classifier"] == packaged[path.name]["classifier"], path
+            assert document["sentences"] == packaged[path.name]["sentences"], path
+            assert f"`repeats/{folder.name}`" in listed

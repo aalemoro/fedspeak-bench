@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "task": "reading",
+  "classifier": {
+    "kind": "model",
+    "name": "gemma3:1b",
+    "digest": "97558784bdc9175075a72655bf360b15da17df6b3b9e5182af9f8c0c8e58ba7c",
+    "family": "gemma3",
+    "parameter_size": "999.89M",
+    "quantization": "Q4_K_M",
+    "format": "gguf",
+    "served_by": "Ollama 0.40.26",
+    "prompt": {
+      "name": "definitions",
+      "sha256": "5db19ebd99062a1c1baa231400d5fc3a99802fc99652781a472c50637384bb28",
+      "credit": "written for fedspeak-bench"
+    },
+    "options": {
+      "temperature": 0,
+      "seed": 1,
+      "num_predict": 48
+    }
+  },
+  "sentences": {
+    "dataset": "gtfintechlab/fomc_communication",
+    "revision": "6b0283f55f0005a6d38d49f271d795c21fccc1a3",
+    "split": "test",
+    "n": 496,
+    "of": 496
+  },
+  "answers": "nnnhnhhnnnhhnnnnnhhnhnnnhhnnnhnnhnhhnhhhhnnnnhnhhnnhhhnnhnnnnhhnnnnhhnhhnnnhhhnhhhhhhhnhnnnnnnnnnhnnhnnhhnnnh?nhnhnnnhhhnhhnnhnhnhnhhnhhnnnnnnnhnhhnhnnnnnnnhhnhnhhhnhnnnhnnnhnnnhnhhnhnnnnnhnhnnnnnhnhnnnhhhnnnnhnnnhnnnnhnnhnnhhhhhnhhnhhhn?nhnnhnnhhhnnhnhhnhnhnnnnnnnhnnhnnhnnnnnnnhhnhhhnhnhnhnhhhhnhnnnnhnnnnnnhnnnnhnnhhnnnnhnnnnnnnhhhnnhnnnhnhhhnhhhnnnnnnnhnhnnnhhnhhhhnhhnhhnhnhhhnhnnhnhnhhhnnhhhnnnnnhnhnnnnnhnhhhhnnhnnnnnnnnnhhhhnnhnnnhnnnnnnhhnhhnhnhnhnhhnhnnnhhnhhnhhhdnhnnnnnhhnnhnhnnnhnnhh",
+  "score": {
+    "n": 496,
+    "unreadable": 2,
+    "accuracy": 0.493952,
+    "accuracy_interval": [
+      0.450168,
+      0.537828
+    ],
+    "macro_f1": 0.367129,
+    "macro_f1_interval": [
+      0.332127,
+      0.398524
+    ],
+    "weighted_f1": 0.429514,
+    "weighted_f1_interval": [
+      0.381754,
+      0.474568
+    ],
+    "by_label": {
+      "dovish": {
+        "gold": 135,
+        "answered": 1,
+        "correct": 1,
+        "precision": 1.0,
+        "recall": 0.007407,
+        "f1": 0.014706
+      },
+      "hawkish": {
+        "gold": 114,
+        "answered": 206,
+        "correct": 69,
+        "precision": 0.334951,
+        "recall": 0.605263,
+        "f1": 0.43125
+      },
+      "neutral": {
+        "gold": 247,
+        "answered": 287,
+        "correct": 175,
+        "precision": 0.609756,
+        "recall": 0.708502,
+        "f1": 0.655431
+      }
+    }
+  },
+  "intervals": {
+    "level": 0.95,
+    "accuracy": "Wilson",
+    "f1": "bootstrap percentile",
+    "resamples": 2000,
+    "seed": 0
+  },
+  "replies": {
+    "openings": {
+      "neutral": 287,
+      "hawkish": 206,
+      "market": 1,
+      "staffed": 1,
+      "dovish": 1
+    },
+    "cut_at_the_limit": 0
+  },
+  "against_word_list": {
+    "statistic": "weighted F1",
+    "cbdiff": "0.1.0",
+    "lexicon_sha256": "f4b1a2f18e3be7f48f4ae57c5092ff938becde6bf6946f1ef08b3d176397007f",
+    "word_list": 0.608171,
+    "difference": -0.178656,
+    "interval": [
+      -0.231518,
+      -0.124443
+    ],
+    "separates": true
+  },
+  "run": {
+    "date": "2026-12-29",
+    "seconds": 1166.4,
+    "prompt_tokens": 86924,
+    "reply_tokens": 1437,
+    "processors": 4,
+    "processor": "AMD EPYC 7763 64-Core Processor",
+    "machine": "Linux x86_64",
+    "fedspeak_bench": "0.1.0"
+  }
+}
