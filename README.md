@@ -315,6 +315,7 @@ What to keep in mind:
 | `fedspeak-bench read` | Asks a model held by an Ollama server on this machine for the label of every sentence, and scores its replies beside the two baselines. |
 | `fedspeak-bench leaderboard` | Prints the recorded results, best first. Without options these are the files that ship with the package: no network and no model needed. |
 | `fedspeak-bench compare` | Counts the sentences that did not get the same answer in results files that answer the same sentences: the same model asked the same way more than once (folders), or any two files. |
+| `fedspeak-bench decisions` | Prints what the FOMC decided on the target for the federal funds rate at each meeting since February 1994, year by year. The table ships with the package: no network needed. |
 | `fedspeak-bench --version` | Prints the version. |
 
 Which sentences, for `baselines` and `read`:
@@ -345,6 +346,13 @@ Options of `leaderboard`:
 | `--results DIR` | Read the results files of DIR instead of the package's. |
 | `--by-wording` | One line for each classifier and one column for each wording: its weighted F1 in each, their mean, the lowest and the highest. |
 | `--recompute` | Score every file's answers again against the labels of its sentences (the dataset is downloaded on first use) and fail if a stored figure differs. |
+
+Options of `decisions`:
+
+| Option | Meaning |
+| --- | --- |
+| `--year YEAR` | List the decisions of one year, one a line: the days, the kind of meeting, the decision, the target after it, and the day under which the Federal Reserve's table lists the change. |
+| `--rebuild` | Read the Federal Reserve's pages again (about thirty, two seconds apart, kept in the cache) and fail if they give another table than the one in the package. Takes the cache options below. |
 
 Scores and output, for `baselines`, `published` and `read`:
 

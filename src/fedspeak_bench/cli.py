@@ -16,10 +16,11 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from . import data, ollama, prompts, published, repeats, results
+from . import data, decisions, ollama, prompts, published, repeats, results
 from .answers import read_label
 from .baselines import MajorityClass, WordList, word_list_identity
 from .data import DataError, Sentence
+from .decisions import DecisionError
 from .labels import LABELS
 from .metrics import Difference, Interval, Score, paired_difference, score
 from .ollama import OllamaError
@@ -54,7 +55,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     try:
         text = args.run(args)
-    except (DataError, OllamaError, ResultError) as error:
+    except (DataError, DecisionError, OllamaError, ResultError) as error:
         print(f"fedspeak-bench: {error}", file=sys.stderr)
         return 1
     try:
@@ -187,6 +188,27 @@ def _parser() -> argparse.ArgumentParser:
     _add_cache_options(board)
     board.add_argument("--json", action="store_true", help="print JSON instead of text")
     board.set_defaults(run=_leaderboard)
+
+    decided = commands.add_parser(
+        "decisions",
+        help="what the FOMC decided at each meeting since February 1994, from the Federal Reserve's own pages",
+        description=(
+            "Print the FOMC's decisions on the target for the federal funds rate: every scheduled meeting since "
+            "3-4 February 1994, and every conference call or unscheduled meeting at which the target was changed. "
+            "The table ships with the package and was built from the Federal Reserve's pages; --rebuild reads "
+            "those pages again and says whether the table still agrees with them."
+        ),
+    )
+    decided.add_argument("--year", type=int, metavar="YEAR", help="list the decisions of one year, one a line")
+    decided.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="read the Federal Reserve's pages again (about thirty, two seconds apart, kept in the cache) "
+        "and fail if they give another table than the one in the package",
+    )
+    _add_cache_options(decided)
+    decided.add_argument("--json", action="store_true", help="print every decision as JSON instead of text")
+    decided.set_defaults(run=_decisions)
 
     again = commands.add_parser(
         "compare",
@@ -717,6 +739,110 @@ def _leaderboard(args: argparse.Namespace) -> str:
             f"Scored again from the answers and the labels of the sentences: {len(checked)} of {len(documents)} files, "
             "each with the figures stored in it."
         )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _span(first, last, year: bool = True) -> str:
+    """``3-4 February 1994``, ``30 April-1 May 2019``, ``15 March 2020``."""
+    end = f"{last.day} {last:%B}" + (f" {last.year}" if year else "")
+    if first == last:
+        return end
+    return f"{first.day}-{end}" if first.month == last.month else f"{first.day} {first:%B}-{end}"
+
+
+def _decision_json(decision: decisions.Decision) -> dict[str, object]:
+    return {
+        "first": decision.first.isoformat(),
+        "last": decision.last.isoformat(),
+        "kind": decision.kind,
+        "action": decision.action,
+        "basis_points": list(decision.size) if decision.size[0] != decision.size[1] else decision.size[0],
+        "level": decision.level,
+        "listed": decision.listed.isoformat() if decision.listed else None,
+    }
+
+
+def _decisions(args: argparse.Namespace) -> str:
+    packaged = decisions.load()
+    table = packaged
+    checked = ""
+    if args.rebuild:
+        from cbdiff.fetch import FetchError, Fetcher
+
+        pages = Fetcher(
+            args.cache_dir or data.default_cache_dir(),
+            offline=args.offline,
+            refresh=args.refresh,
+            user_agent=f"fedspeak-bench/{__version__} (+https://github.com/aalemoro/fedspeak-bench)",
+            delay=2.0,
+        )
+        try:
+            table = decisions.from_pages(pages.get)
+        except FetchError as error:
+            raise DecisionError(str(error)) from None
+        if table != packaged:
+            ours, theirs = set(packaged), set(table)
+            lines = [f"the pages give another table than the package's ({len(table)} decisions against {len(packaged)})"]
+            lines += [f"  only on the pages:   {_span(one.first, one.last)}, {one.action} {one.basis_points}, {one.level}" for one in sorted(theirs - ours, key=lambda one: one.last)]
+            lines += [f"  only in the package: {_span(one.first, one.last)}, {one.action} {one.basis_points}, {one.level}" for one in sorted(ours - theirs, key=lambda one: one.last)]
+            raise DecisionError("\n".join(lines))
+        checked = f"Read again from the Federal Reserve's pages: the same {len(table)} decisions as in the package."
+    if args.year is not None:
+        table = [decision for decision in table if decision.last.year == args.year]
+        if not table:
+            years = sorted({decision.last.year for decision in packaged})
+            raise DecisionError(f"no decision in {args.year} (the table runs from {years[0]} to {years[-1]})")
+
+    if args.json:
+        return _json(
+            {
+                "source": "Board of Governors of the Federal Reserve System",
+                "pages": [decisions.CHANGES_URL, decisions.ARCHIVE_URL, decisions.CALENDAR_URL, decisions.SITE + "fomchistoricalYYYY.htm"],
+                "decisions": [_decision_json(decision) for decision in table],
+                **({"rebuilt": True} if args.rebuild else {}),
+            }
+        )
+
+    lines = [
+        f"{len(table)} decisions of the FOMC on the target for the federal funds rate, "
+        f"{_span(table[0].first, table[0].last)} to {_span(table[-1].first, table[-1].last)}",
+        "",
+    ]
+    if args.year is not None:
+        rows = [["days", "kind", "decision", "target after (%)", "listed by the Fed under"]]
+        for decision in table:
+            rows.append(
+                [
+                    _span(decision.first, decision.last, year=False),
+                    decision.kind,
+                    decision.action if decision.action == decisions.HOLD else f"{decision.action} {decision.basis_points}",
+                    decision.level,
+                    _span(decision.listed, decision.listed, year=False) if decision.listed else "-",
+                ]
+            )
+        lines += _columns(rows)
+    else:
+        rows = [["year", "decisions", "raise", "hold", "lower", "target at the end (%)"]]
+        for year in sorted({decision.last.year for decision in table}):
+            members = [decision for decision in table if decision.last.year == year]
+            rows.append(
+                [str(year), str(len(members))]
+                + [str(sum(decision.action == action for decision in members)) for action in decisions.ACTIONS]
+                + [members[-1].level]
+            )
+        rows.append(["all", str(len(table))] + [str(sum(decision.action == action for decision in table)) for action in decisions.ACTIONS] + [""])
+        lines += _columns(rows, right={1, 2, 3, 4})
+    unscheduled = sum(decision.kind != decisions.MEETING for decision in table)
+    lines += [
+        "",
+        "A decision: every scheduled meeting, and every conference call or unscheduled meeting at which the target "
+        f"was changed ({unscheduled} here).",
+        "Source: Board of Governors of the Federal Reserve System, the pages Open Market Operations, its archive, "
+        "the FOMC calendar and the historical materials of each year.",
+    ]
+    if checked:
+        lines.append(checked)
     lines.append("")
     return "\n".join(lines)
 
