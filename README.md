@@ -343,6 +343,7 @@ Options of `leaderboard`:
 | Option | Meaning |
 | --- | --- |
 | `--results DIR` | Read the results files of DIR instead of the package's. |
+| `--by-wording` | One line for each classifier and one column for each wording: its weighted F1 in each, their mean, the lowest and the highest. |
 | `--recompute` | Score every file's answers again against the labels of its sentences (the dataset is downloaded on first use) and fail if a stored figure differs. |
 
 Scores and output, for `baselines`, `published` and `read`:

@@ -178,6 +178,12 @@ def _parser() -> argparse.ArgumentParser:
         help="score every file's answers again against the dataset's labels (downloaded on first use) "
         "and fail if a stored figure differs",
     )
+    board.add_argument(
+        "--by-wording",
+        action="store_true",
+        help="one line for each classifier and one column for each wording: its weighted F1 in each, "
+        "their mean, and how far apart they are",
+    )
     _add_cache_options(board)
     board.add_argument("--json", action="store_true", help="print JSON instead of text")
     board.set_defaults(run=_leaderboard)
@@ -648,6 +654,9 @@ def _leaderboard(args: argparse.Namespace) -> str:
         members.sort(key=lambda held: (-held["score"]["weighted_f1"], _classifier_name(held["classifier"])))
         tables.append((title, members))
 
+    if args.by_wording:
+        return _by_wording(tables, where, args.json)
+
     if args.json:
         return _json(
             {
@@ -709,6 +718,88 @@ def _leaderboard(args: argparse.Namespace) -> str:
             "each with the figures stored in it."
         )
     lines.append("")
+    return "\n".join(lines)
+
+
+def _by_wording(tables: Sequence[tuple[str, list[dict[str, object]]]], where: str, as_json: bool) -> str:
+    """The leaderboard turned on its side: a line a classifier, a column a wording, weighted F1 in each."""
+    turned = []
+    for title, members in tables:
+        asked = {str(held["classifier"]["prompt"]["name"]) for held in members if held["classifier"].get("prompt")}
+        # The package's wordings in their own order, then any other by name.
+        wordings = [name for name in prompts.NAMES if name in asked] + sorted(asked - set(prompts.NAMES))
+        rows: dict[str, dict[str, float]] = {}
+        for held in members:
+            wording = str((held["classifier"].get("prompt") or {}).get("name", ""))
+            rows.setdefault(_classifier_name(held["classifier"]), {})[wording] = held["score"]["weighted_f1"]
+        ranked = sorted(
+            (
+                {
+                    "classifier": name,
+                    "weighted_f1": figures,
+                    "mean": sum(figures.values()) / len(figures),
+                    "lowest": min(figures.values()),
+                    "highest": max(figures.values()),
+                }
+                for name, figures in rows.items()
+            ),
+            key=lambda row: (-row["mean"], row["classifier"]),
+        )
+        turned.append((title, members, wordings, ranked))
+
+    if as_json:
+        return _json(
+            {
+                "results": where,
+                "statistic": "weighted F1",
+                "tables": [
+                    {
+                        "sentences": members[0]["sentences"],
+                        "wordings": wordings,
+                        "rows": [
+                            {
+                                "rank": rank,
+                                "classifier": row["classifier"],
+                                "weighted_f1": {
+                                    (wording or "none"): _rounded(value, STORED_DIGITS)
+                                    for wording, value in row["weighted_f1"].items()
+                                },
+                                "mean": _rounded(row["mean"], STORED_DIGITS),
+                                "lowest": _rounded(row["lowest"], STORED_DIGITS),
+                                "highest": _rounded(row["highest"], STORED_DIGITS),
+                            }
+                            for rank, row in enumerate(ranked, 1)
+                        ],
+                    }
+                    for _, members, wordings, ranked in turned
+                ],
+            }
+        )
+
+    lines: list[str] = []
+    for title, members, wordings, ranked in turned:
+        gold = _gold_counts(members[0]["score"])
+        table = [["", "classifier", *wordings, "mean", "lowest to highest"]]
+        for rank, row in enumerate(ranked, 1):
+            figures = row["weighted_f1"]
+            table.append(
+                [
+                    str(rank),
+                    row["classifier"],
+                    *(f"{figures[wording]:.3f}" if wording in figures else "-" for wording in wordings),
+                    f"{row['mean']:.3f}",
+                    f"{row['lowest']:.3f} to {row['highest']:.3f}" if len(figures) > 1 else "-",
+                ]
+            )
+        lines += [title[0].upper() + title[1:] + (f": {gold}" if gold else ""), ""]
+        lines += _columns(table, right={0, *range(2, len(wordings) + 3)})
+        lines.append("")
+    lines += [
+        "Weighted F1 of each classifier in each wording it was asked in; best mean first.",
+        "A baseline is not asked anything: it has one figure, under mean.",
+        f"Each figure is a file of {where}; `fedspeak-bench leaderboard` lists them with intervals and answers.",
+        "",
+    ]
     return "\n".join(lines)
 
 
