@@ -14,7 +14,7 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [x] A paired comparison of two classifiers on the same sentences (bootstrap of the difference), since overlapping intervals do not settle which is better
 - [x] Small open models run locally through Ollama in a workflow started by hand, on a CPU runner: model name, digest, quantisation, prompts and seed recorded with every result
 - [x] At least two wordings of the prompt for every model; refusals and unreadable answers counted, never dropped
-- [x] The same wording with the three labels named in each of three orders, every label first once, second once and last once: the order alone moves a score by up to 0.22 (`gemma3:4b` has two of the three still to finish)
+- [x] The same wording with the three labels named in each of three orders, every label first once, second once and last once: the order alone moves a score by up to 0.22
 - [ ] The paper's wording with the paper's own limit of 1,000 tokens, on a model small enough to afford it, to see what the cut at 48 tokens costs
 - [ ] The same model in another quantisation, to see how much of a score is the build
 - [x] Every model run more than once on purpose in one wording, and `compare` to count the sentences on which runs differ: four of nine combinations changed between 1 and 40 of 496 answers, never between two runs on the same model of processor
