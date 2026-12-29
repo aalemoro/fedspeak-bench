@@ -1,7 +1,8 @@
 name: Live data
 
 # What needs the network and is therefore not part of CI: the dataset as its
-# authors publish it today. Started by hand.
+# authors publish it today, and the Federal Reserve's pages on the FOMC's
+# decisions as they are today. Started by hand.
 on:
   workflow_dispatch:
 
@@ -59,3 +60,22 @@ jobs:
         env:
           FEDSPEAK_BENCH_LIVE: "1"
         run: pytest tests/test_readme.py -v
+
+  decisions:
+    name: The FOMC's decisions, from the Federal Reserve's pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install .
+      # About thirty pages of federalreserve.gov, two seconds apart. It fails,
+      # and says which decisions differ, when the pages no longer give the
+      # table of the package: after a new meeting, or a change on the pages.
+      - name: Read the pages and compare with the table of the package
+        run: fedspeak-bench decisions --rebuild
+      - name: A second time, from the cache only
+        run: fedspeak-bench decisions --rebuild --offline --year 2026

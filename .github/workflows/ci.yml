@@ -59,12 +59,27 @@ jobs:
           fedspeak-bench baselines --help
           fedspeak-bench read --help
           fedspeak-bench leaderboard --help
+          fedspeak-bench leaderboard
+          fedspeak-bench leaderboard --by-wording
+          fedspeak-bench leaderboard --by-wording --json
+          fedspeak-bench compare --help
+          fedspeak-bench decisions
+          fedspeak-bench decisions --year 2008
+          fedspeak-bench decisions --json
+      # The FOMC's decisions rebuilt from the recorded pages of the Federal
+      # Reserve: the table of the package must be what those pages give.
+      - name: The decisions, from the recorded pages
+        run: fedspeak-bench decisions --rebuild --offline --cache-dir tests/fixtures
       # Results files written and read back, scored again from their answers.
       - name: Results files and the leaderboard they make
         run: |
           fedspeak-bench baselines --sample --save "$RUNNER_TEMP/results"
           fedspeak-bench leaderboard --results "$RUNNER_TEMP/results" --recompute
           fedspeak-bench leaderboard --results "$RUNNER_TEMP/results" --json
+          # The same sentences scored a second time: the two folders agree.
+          fedspeak-bench baselines --sample --save "$RUNNER_TEMP/again"
+          fedspeak-bench compare "$RUNNER_TEMP/results" "$RUNNER_TEMP/again"
+          fedspeak-bench compare "$RUNNER_TEMP/results" "$RUNNER_TEMP/again" --json
       - name: Without an Ollama server, read says what to do
         run: |
           status=0
@@ -92,3 +107,6 @@ jobs:
           fedspeak-bench baselines --sample
           # The wordings are files of the package: an installed copy must hold them.
           python -c "from fedspeak_bench import prompts; print(*(prompts.load(name).sha256 for name in prompts.NAMES))"
+          # So are the results and the table of decisions.
+          fedspeak-bench leaderboard --by-wording
+          fedspeak-bench decisions --year 2026
