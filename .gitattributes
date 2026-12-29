@@ -1,0 +1,3 @@
+# Pages recorded from federalreserve.gov, kept byte for byte: no line-end
+# conversion, and not counted as this project's code.
+tests/fixtures/www.federalreserve.gov/** -text linguist-vendored
