@@ -17,6 +17,14 @@ and named in every result by its name and by the SHA-256 of its text.
     defines the three labels in the paper's sense (the policy the sentence
     points to) and asks for one word.
 
+``definitions-dnh``, ``definitions-nhd``
+    The same text as ``definitions`` with the three labels named in another
+    order, in the list of definitions and in the line that asks for one
+    word: dovish, neutral, hawkish and neutral, hawkish, dovish. With
+    ``definitions`` (hawkish, dovish, neutral) each label is named first
+    once, second once and last once. A model whose answers follow the place
+    of a label and not the sentence shows it across the three.
+
 In each file ``{sentence}`` marks where the sentence goes. A wording of
 your own is a text file with that mark: :func:`from_file`.
 """
@@ -35,8 +43,18 @@ SLOT = "{sentence}"
 WORDINGS: dict[str, str] = {
     "paper": "Shah, Paturi and Chava (2023), section 4.4, word for word",
     "definitions": "written for fedspeak-bench",
+    "definitions-dnh": "written for fedspeak-bench: definitions with the labels named dovish, neutral, hawkish",
+    "definitions-nhd": "written for fedspeak-bench: definitions with the labels named neutral, hawkish, dovish",
 }
 NAMES = tuple(WORDINGS)
+
+#: The wordings that say the same thing and differ only in the order in
+#: which they name the labels, with that order.
+ORDERS: dict[str, tuple[str, str, str]] = {
+    "definitions": ("hawkish", "dovish", "neutral"),
+    "definitions-dnh": ("dovish", "neutral", "hawkish"),
+    "definitions-nhd": ("neutral", "hawkish", "dovish"),
+}
 
 
 @dataclass(frozen=True)

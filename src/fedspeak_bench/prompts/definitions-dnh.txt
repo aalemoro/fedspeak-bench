@@ -1,0 +1,12 @@
+The sentence below comes from a communication of the Federal Open Market Committee: the minutes of a meeting, a press conference or a speech.
+
+Decide what it says about the course of monetary policy from here on:
+- dovish: it points to easier policy, such as lower interest rates or more accommodation;
+- neutral: it points to no change, it weighs one side against the other, or it is not about the stance of policy;
+- hawkish: it points to tighter policy, such as higher interest rates or less accommodation.
+
+Answer with one word: dovish, neutral or hawkish.
+
+Sentence: {sentence}
+
+Answer:

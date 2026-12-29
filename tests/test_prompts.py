@@ -1,8 +1,14 @@
 import hashlib
+import re
 
 import pytest
 
 from fedspeak_bench import prompts
+
+RECORDED = {
+    "definitions": "5db19ebd99062a1c1baa231400d5fc3a99802fc99652781a472c50637384bb28",
+    "paper": "cbaaa88d6d38d47e07ab2e1bc904064c3060f9dd000abc897580150dd9b10489",
+}
 
 
 @pytest.mark.parametrize("name", prompts.NAMES)
@@ -36,6 +42,46 @@ def test_the_other_wording_asks_for_one_word_and_ends_where_the_answer_goes():
     assert "Answer with one word: hawkish, dovish or neutral." in asked.text
     assert asked.text.endswith("Answer:")
     assert "Sentence: Rates rose.\n" in asked.fill("Rates rose.")
+    # The results of 28 December 2026 name this text by its SHA-256.
+    assert asked.sha256 == RECORDED["definitions"]
+    assert prompts.load("paper").sha256 == RECORDED["paper"]
+
+
+def _words(text):
+    return sorted(re.findall(r"[a-z{}]+", text.lower()))
+
+
+def _named(text):
+    """The labels in the order in which a text names them for the first time."""
+    return tuple(sorted(("hawkish", "dovish", "neutral"), key=text.index))
+
+
+def test_the_reordered_wordings_say_the_same_words_as_the_first():
+    first = prompts.load("definitions")
+    for name in ("definitions-dnh", "definitions-nhd"):
+        other = prompts.load(name)
+        assert other.text != first.text
+        assert _words(other.text) == _words(first.text)
+        assert other.text.splitlines()[:3] == first.text.splitlines()[:3]
+        assert other.text.splitlines()[-4:] == first.text.splitlines()[-4:]
+        assert other.text.count(";") == 2 and other.text.count("accommodation") == 2
+
+
+@pytest.mark.parametrize("name, order", prompts.ORDERS.items())
+def test_a_wording_names_the_labels_in_the_order_it_is_listed_with(name, order):
+    lines = prompts.load(name).text.splitlines()
+    listed = [line for line in lines if line.startswith("- ")]
+    assert tuple(line[2:].split(":")[0] for line in listed) == order
+    asked = next(line for line in lines if line.startswith("Answer with one word"))
+    assert asked == f"Answer with one word: {order[0]}, {order[1]} or {order[2]}."
+    assert _named(prompts.load(name).text) == order
+    assert listed[0].endswith(";") and listed[1].endswith(";") and listed[2].endswith(".")
+
+
+def test_every_label_is_named_first_once_second_once_and_last_once():
+    assert set(prompts.ORDERS) <= set(prompts.NAMES)
+    for place in range(3):
+        assert {order[place] for order in prompts.ORDERS.values()} == {"hawkish", "dovish", "neutral"}
 
 
 def test_a_sentence_goes_in_as_it_is_with_its_white_space_as_single_spaces():
