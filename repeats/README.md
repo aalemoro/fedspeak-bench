@@ -20,6 +20,7 @@ The files written from 29 December on record the processor (`run.processor`). Th
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `gemma3:1b` | definitions | 28 Dec | [52236044426](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426) | `src/fedspeak_bench/results` | AMD EPYC 9V74 80-Core Processor | the job's log | 0 |
 | `gemma3:1b` | definitions | 29 Dec | [52458317528](https://github.com/aalemoro/fedspeak-bench/actions/runs/52458317528) | `repeats/52458317528` | AMD EPYC 7763 64-Core Processor | the file | 15 |
+| `gemma3:1b` | definitions | 29 Dec | [52458327112](https://github.com/aalemoro/fedspeak-bench/actions/runs/52458327112) | `repeats/52458327112` | Intel(R) Xeon(R) 6975P-C | the file | 13 |
 | `gemma3:4b` | definitions | 28 Dec | [52236044426](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426) | `src/fedspeak_bench/results` | AMD EPYC 9V74 80-Core Processor | the job's log | 0 |
 | `gemma3:4b` | definitions | 29 Dec | [52458317528](https://github.com/aalemoro/fedspeak-bench/actions/runs/52458317528) | `repeats/52458317528` | AMD EPYC 9V45 96-Core Processor | the file | 0 |
 | `llama3.2:1b` | definitions | 28 Dec | [52236044426](https://github.com/aalemoro/fedspeak-bench/actions/runs/52236044426) | `src/fedspeak_bench/results` | AMD EPYC 9V74 80-Core Processor | the job's log | 0 |
