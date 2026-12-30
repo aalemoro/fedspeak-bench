@@ -72,18 +72,19 @@ def test_the_report_sets_the_model_beside_the_two_answers_that_need_none(ollama_
         "53 raise, 180 hold, 40 lower"
     )
     assert lines[4].split() == [
-        "answers", "decision", "right", "with", "its", "size", "raises", "holds", "cuts", "answers", "r/h/l", "unreadable",
+        "answers", "decision", "right", "with", "its", "size", "balanced", "raises", "holds", "cuts", "answers", "r/h/l", "unreadable",
     ]  # fmt: skip
     # Through 2023 everything is right; of the 24 decisions after it, the 16 holds.
     assert lines[5].split() == [
-        "gemma3:4b,", "plain", "0.971", "[0.943,", "0.985]", "0.971", "[0.943,", "0.985]",
+        "gemma3:4b,", "plain", "0.971", "[0.943,", "0.985]", "0.971", "[0.943,", "0.985]", "0.937",
         "51", "of", "53", "180", "of", "180", "34", "of", "40", "51/188/34", "0",
     ]  # fmt: skip
     assert lines[6].split() == [
-        "always", '"hold"', "0.659", "[0.601,", "0.713]", "0.659", "[0.601,", "0.713]",
+        "always", '"hold"', "0.659", "[0.601,", "0.713]", "0.659", "[0.601,", "0.713]", "0.333",
         "0", "of", "53", "180", "of", "180", "0", "of", "40", "0/273/0", "-",
     ]  # fmt: skip
-    assert lines[7].split()[:11] == ["the", "meeting", "before", "0.755", "[0.700,", "0.802]", "0.692", "[0.635,", "0.744]", "31", "of"]
+    # (31/53 + 147/180 + 28/40) / 3
+    assert lines[7].split()[:12] == ["the", "meeting", "before", "0.755", "[0.700,", "0.802]", "0.692", "[0.635,", "0.744]", "0.701", "31", "of"]
     # Gemma 3's stated cut-off is August 2024: 254 decisions to it (the five of 2024 among them were holds,
     # so "hold" is right there too), 19 after, of which the 11 holds are right.
     assert lines[9].split()[:3] == ["answers", "stated", "cut-off"]

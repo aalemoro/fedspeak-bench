@@ -1206,7 +1206,7 @@ def _recall_lines(
 ) -> list[str]:
     """One line for each set of answers: ``(name, answers, whether a model gave them)``."""
     table = [
-        [*([""] if ranked else []), "answers", "decision right", "with its size", "raises", "holds", "cuts", "answers r/h/l", "unreadable"]
+        [*([""] if ranked else []), "answers", "decision right", "with its size", "balanced", "raises", "holds", "cuts", "answers r/h/l", "unreadable"]
     ]
     for rank, (name, given, asked_a_model) in enumerate(rows, 1):
         total = remembering.count(asked, given)
@@ -1218,13 +1218,14 @@ def _recall_lines(
                 name,
                 _figure(total.share, total.interval),
                 _figure(total.share_with_size, total.interval_with_size),
+                f"{remembering.balanced(asked, given):.3f}",
                 *(f"{each[action].right} of {each[action].n}" for action in decisions.ACTIONS),
                 "/".join(str(said[action]) for action in decisions.ACTIONS),
                 str(said[None]) if asked_a_model else "-",
             ]
         )
     first = 1 if ranked else 0
-    return _columns(table, right={*([0] if ranked else []), first + 3, first + 4, first + 5, first + 6, first + 7})
+    return _columns(table, right={*([0] if ranked else []), *range(first + 3, first + 9)})
 
 
 def _cutoff_lines(rows: Sequence[tuple[str, dict[str, object] | None]]) -> list[str]:
@@ -1248,7 +1249,8 @@ def _cutoff_lines(rows: Sequence[tuple[str, dict[str, object] | None]]) -> list[
 _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")  # fmt: skip
 _RECALL_NOTES = [
     "decision right: the share of decisions answered with what was decided; with its size: and by how many basis points",
-    "(a hold has no size). Intervals: 95%, Wilson. raises, holds, cuts: how many of each were answered as such.",
+    "(a hold has no size). Intervals: 95%, Wilson. raises, holds, cuts: how many of each were answered as such;",
+    "balanced: the mean of those three shares, which is a third for any one answer given to everything.",
     "answers r/h/l: how many replies said raise, hold, lower. An unreadable reply names no decision, or more than one, and counts as wrong.",
     f"{_HOLD_ALWAYS} and {_AS_BEFORE} need no model: the second answers each meeting with the decision and size of the one before it.",
 ]
