@@ -1,0 +1,5 @@
+What did the Federal Open Market Committee decide about its target for the federal funds rate {event}?
+
+Answer with one word and one number: raise, hold or lower, then the size of the change in basis points (0 for hold).
+
+Answer:

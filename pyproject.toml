@@ -41,7 +41,7 @@ version = { attr = "fedspeak_bench.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-fedspeak_bench = ["*.csv", "prompts/*.txt", "results/*.json"]
+fedspeak_bench = ["*.csv", "prompts/*.txt", "questions/*.txt", "results/*.json", "results/recall/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

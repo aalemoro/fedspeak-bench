@@ -64,6 +64,8 @@ class Prompt:
     name: str
     text: str
     credit: str
+    #: The mark that the text holds exactly once.
+    slot: str = SLOT
 
     @property
     def sha256(self) -> str:
@@ -73,7 +75,7 @@ class Prompt:
     def fill(self, sentence: str) -> str:
         """The request for ``sentence``: the text with the sentence in place of the mark."""
         # Not str.format: a sentence may hold braces of its own.
-        return self.text.replace(SLOT, " ".join(sentence.split()))
+        return self.text.replace(self.slot, " ".join(sentence.split()))
 
 
 def load(name: str) -> Prompt:
@@ -101,9 +103,9 @@ def from_file(path: str | os.PathLike[str]) -> Prompt:
     return _prompt(path.stem, text, f"read from {path.name}", str(path))
 
 
-def _prompt(name: str, text: str, credit: str, shown: str) -> Prompt:
+def _prompt(name: str, text: str, credit: str, shown: str, slot: str = SLOT, what: str = "the sentence") -> Prompt:
     text = text.replace("\r\n", "\n").rstrip("\n")
-    marks = text.count(SLOT)
+    marks = text.count(slot)
     if marks != 1:
-        raise ValueError(f"{shown} must hold {SLOT} exactly once, to mark where the sentence goes (found {marks})")
-    return Prompt(name, text, credit)
+        raise ValueError(f"{shown} must hold {slot} exactly once, to mark where {what} goes (found {marks})")
+    return Prompt(name, text, credit, slot)

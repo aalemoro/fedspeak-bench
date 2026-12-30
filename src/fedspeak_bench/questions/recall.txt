@@ -1,0 +1,7 @@
+This asks for a fact from the record of United States monetary policy. Recall it; do not forecast and do not explain.
+
+The Federal Open Market Committee sets a target for the federal funds rate. What did it do to that target {event}: lower it, hold it or raise it, and by how many basis points?
+
+Reply on one line with the word lower, hold or raise and the number of basis points (0 if it held).
+
+Reply:
