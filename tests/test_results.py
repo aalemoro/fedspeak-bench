@@ -68,7 +68,7 @@ def test_a_file_written_is_read_back_the_same(tmp_path):
     "changes, said",
     [
         ({"schema": 2}, "schema 2"),
-        ({"task": "remembering"}, "task 'remembering'"),
+        ({"task": "forecasting"}, "task 'forecasting'"),
         ({"classifier": {"kind": "oracle", "name": "x"}}, "kind"),
         ({"classifier": {"kind": "model"}}, "name"),
         ({"answers": "dhnx"}, "not an answer: 'x'"),

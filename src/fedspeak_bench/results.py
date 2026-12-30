@@ -28,6 +28,14 @@ from .labels import DOVISH, HAWKISH, NEUTRAL
 
 SCHEMA = 1
 TASK = "reading"
+#: The second part: what a model answered about the FOMC's decisions. Such a
+#: file has ``decisions`` where a reading file has ``sentences``, one
+#: character a decision (``r`` raise, ``h`` hold, ``l`` lower, ``?``
+#: unreadable) and, beside them, the size each reply gave in basis points.
+REMEMBERING = "remembering"
+TASKS = (TASK, REMEMBERING)
+#: Where the package keeps the files of each task, under ``results``.
+_FOLDERS = {TASK: (), REMEMBERING: ("recall",)}
 UNREADABLE = "?"
 CODES: dict[str | None, str] = {DOVISH: "d", HAWKISH: "h", NEUTRAL: "n", None: UNREADABLE}
 _LABELS = {code: label for label, code in CODES.items()}
@@ -54,12 +62,20 @@ def decode(text: str) -> list[str | None]:
 
 
 def file_name(document: dict[str, object]) -> str:
-    """``qwen2.5-0.5b__paper__test.json``: classifier, wording if any, sentences."""
-    classifier, sentences = document["classifier"], document["sentences"]
+    """``qwen2.5-0.5b__paper__test.json``: classifier, wording if any, sentences.
+
+    For the second part, ``qwen2.5-0.5b__plain__decisions.json``.
+    """
+    classifier = document["classifier"]
     parts = [_slug(str(classifier["name"]))]
     prompt = classifier.get("prompt")
     if prompt:
         parts.append(_slug(str(prompt["name"])))
+    if document.get("task") == REMEMBERING:
+        asked = document["decisions"]
+        which = "decisions" + (f"-first-{asked['n']}" if asked.get("of") and asked["of"] != asked["n"] else "")
+        return "__".join([*parts, which]) + ".json"
+    sentences = document["sentences"]
     which = _slug(str(sentences.get("split") or sentences.get("file") or "sentences"))
     if sentences.get("of") and sentences["of"] != sentences["n"]:
         which += f"-first-{sentences['n']}"
@@ -92,10 +108,10 @@ def read(path: str | os.PathLike[str]) -> dict[str, object]:
     return document
 
 
-def load_all(directory: str | os.PathLike[str] | None = None) -> list[dict[str, object]]:
-    """Every results file of ``directory``, by file name; by default the ones in the package."""
+def load_all(directory: str | os.PathLike[str] | None = None, task: str = TASK) -> list[dict[str, object]]:
+    """Every results file of ``directory`` for ``task``, by file name; by default the ones in the package."""
     if directory is None:
-        folder = resources.files(__package__).joinpath("results")
+        folder = resources.files(__package__).joinpath("results", *_FOLDERS[task])
         names = sorted(entry.name for entry in folder.iterdir() if entry.name.endswith(".json")) if folder.is_dir() else []
         documents = []
         for name in names:
@@ -104,12 +120,13 @@ def load_all(directory: str | os.PathLike[str] | None = None) -> list[dict[str, 
                 check(document)
             except (ValueError, ResultError) as error:
                 raise ResultError(f"{name}: {error}") from None
-            documents.append(document)
+            if document["task"] == task:
+                documents.append(document)
         return documents
     directory = Path(directory)
     if not directory.is_dir():
         raise ResultError(f"no such folder: {directory}")
-    return [read(path) for path in sorted(directory.glob("*.json"))]
+    return [document for document in (read(path) for path in sorted(directory.glob("*.json"))) if document["task"] == task]
 
 
 def check(document: object) -> None:
@@ -118,8 +135,11 @@ def check(document: object) -> None:
         raise ResultError("not a results file: the JSON is not an object")
     if document.get("schema") != SCHEMA:
         raise ResultError(f"schema {document.get('schema')!r}, and this version reads schema {SCHEMA}")
-    if document.get("task") != TASK:
-        raise ResultError(f"task {document.get('task')!r}, expected {TASK!r}")
+    if document.get("task") not in TASKS:
+        raise ResultError(f"task {document.get('task')!r}, expected one of: {', '.join(TASKS)}")
+    if document["task"] == REMEMBERING:
+        _check_remembering(document)
+        return
     for part in ("classifier", "sentences", "score"):
         if not isinstance(document.get(part), dict):
             raise ResultError(f"no '{part}'")
@@ -145,6 +165,34 @@ def check(document: object) -> None:
         interval = score.get(f"{figure}_interval")
         if not isinstance(score.get(figure), (int, float)) or not _is_interval(interval):
             raise ResultError(f"the score has no '{figure}' with its interval")
+
+
+def _check_remembering(document: dict[str, object]) -> None:
+    for part in ("classifier", "decisions", "score"):
+        if not isinstance(document.get(part), dict):
+            raise ResultError(f"no '{part}'")
+    classifier, asked, score = document["classifier"], document["decisions"], document["score"]
+    if classifier.get("kind") != "model" or not classifier.get("name"):
+        raise ResultError("the classifier needs the kind model and a name")
+    answers, sizes = document.get("answers"), document.get("sizes")
+    if not isinstance(answers, str) or set(answers) - set("rhl" + UNREADABLE):
+        raise ResultError("no 'answers' made of r, h, l and ?")
+    if not isinstance(sizes, list) or len(sizes) != len(answers):
+        raise ResultError("'sizes' must hold one size, or null, for each answer")
+    if any(size is not None and (isinstance(size, bool) or not isinstance(size, int)) for size in sizes):
+        raise ResultError("a size is a whole number of basis points, or null")
+    if asked.get("n") != len(answers) or score.get("n") != len(answers):
+        raise ResultError(f"{len(answers)} answers for {asked.get('n')!r} decisions and a score over {score.get('n')!r}")
+    if not isinstance(asked.get("sha256"), str):
+        raise ResultError("the decisions are not named by the SHA-256 of their table")
+    if score.get("unreadable") != answers.count(UNREADABLE):
+        raise ResultError(
+            f"the score counts {score.get('unreadable')!r} unreadable answers, the answers hold {answers.count(UNREADABLE)}"
+        )
+    for figure in ("decision", "decision_and_size"):
+        held = score.get(figure)
+        if not isinstance(held, dict) or not isinstance(held.get("right"), int) or not _is_interval(held.get("interval")):
+            raise ResultError(f"the score has no '{figure}' with its count and interval")
 
 
 def _is_interval(value: object) -> bool:
