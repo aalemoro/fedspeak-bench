@@ -66,6 +66,12 @@ jobs:
           fedspeak-bench decisions
           fedspeak-bench decisions --year 2008
           fedspeak-bench decisions --json
+          fedspeak-bench recall --help
+          fedspeak-bench recalled --help
+          fedspeak-bench recalled
+          fedspeak-bench recalled --by-year
+          fedspeak-bench recalled --json
+          fedspeak-bench compare src/fedspeak_bench/results/recall repeats/52689332008
       # The FOMC's decisions rebuilt from the recorded pages of the Federal
       # Reserve: the table of the package must be what those pages give.
       - name: The decisions, from the recorded pages
@@ -84,6 +90,11 @@ jobs:
         run: |
           status=0
           fedspeak-bench read --sample --model qwen2.5:0.5b --host 127.0.0.1:9 || status=$?
+          test "$status" -eq 1
+      - name: Without an Ollama server, recall says what to do
+        run: |
+          status=0
+          fedspeak-bench recall --model qwen2.5:0.5b --host 127.0.0.1:9 || status=$?
           test "$status" -eq 1
       - name: Without the dataset in the cache, --offline says what to do
         run: |
@@ -110,3 +121,6 @@ jobs:
           # So are the results and the table of decisions.
           fedspeak-bench leaderboard --by-wording
           fedspeak-bench decisions --year 2026
+          # And the questions about the decisions, with what the models answered.
+          python -c "from fedspeak_bench import remembering; print(*(remembering.load(name).sha256 for name in remembering.NAMES))"
+          fedspeak-bench recalled

@@ -397,3 +397,37 @@ def test_compare_counts_the_decisions_that_two_runs_answered_differently(ollama_
     assert [one["decision_right"] for one in group["runs"]] == [0.970696, 0.945055]
     assert group["runs"][1]["answers"] == {"raise": 44, "hold": 195, "lower": 34, "unreadable": 0}
     assert group["crossed"]["r"] == {"r": 44, "h": 7, "l": 0, "?": 0}
+
+
+# The files that ship with the package
+
+
+def test_the_package_holds_every_model_in_both_questions_and_recalled_prints_them(capsys):
+    held = results.load_all(task=results.REMEMBERING)
+    names = sorted({str(one["classifier"]["name"]) for one in held})
+    assert names == ["gemma3:1b", "gemma3:4b", "llama3.2:1b", "llama3.2:3b", "qwen2.5:0.5b", "qwen2.5:1.5b", "qwen2.5:7b", "smollm2:1.7b"]
+    assert sorted((str(one["classifier"]["name"]), one["classifier"]["prompt"]["name"]) for one in held) == sorted(
+        (name, question) for name in names for question in remembering.NAMES
+    )
+    for one in held:
+        assert one["decisions"] == {
+            "source": "Board of Governors of the Federal Reserve System",
+            "first": "1994-02-03",
+            "last": "2026-12-09",
+            "n": 273,
+            "of": 273,
+            "sha256": remembering.table_sha256(TABLE),
+        }
+        question = remembering.load(one["classifier"]["prompt"]["name"])
+        assert one["classifier"]["prompt"]["sha256"] == question.sha256
+        assert one["classifier"]["options"] == {"temperature": 0, "seed": 1, "num_predict": 32}
+        assert len(one["replies"]["examples"]) >= 1
+    # They are apart from the files of the reading part: neither command sees the other's.
+    assert all(one["task"] == "reading" for one in results.load_all())
+    status, out, _ = run(capsys, "recalled")
+    assert status == 0
+    lines = out.splitlines()
+    assert lines[0].startswith("273 decisions of the FOMC")
+    assert sum("the meeting before" in line or 'always "hold"' in line for line in lines[3:21]) == 2
+    assert len([line for line in lines[3:21] if line.split()[0].isdigit()]) == 18
+    assert lines[-1].startswith("Each line of a model is a file of the package's results folder")

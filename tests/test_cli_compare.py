@@ -163,7 +163,7 @@ def test_the_repeats_kept_in_the_repository_repeat_files_of_the_package():
     from pathlib import Path
 
     root = Path(__file__).resolve().parent.parent
-    packaged = {results.file_name(document): document for document in results.load_all()}
+    packaged = {results.file_name(document): document for task in results.TASKS for document in results.load_all(task=task)}
     folders = sorted(path for path in (root / "repeats").iterdir() if path.is_dir())
     assert len(folders) >= 3
     listed = (root / "repeats" / "README.md").read_text(encoding="utf-8")
@@ -172,7 +172,8 @@ def test_the_repeats_kept_in_the_repository_repeat_files_of_the_package():
         for path in sorted(folder.glob("*.json")):
             document = results.read(path)
             assert path.name == results.file_name(document)
-            # Asked the same way as the file of the package it repeats, about the same sentences.
+            # Asked the same way as the file of the package it repeats, about the same sentences or decisions.
             assert document["classifier"] == packaged[path.name]["classifier"], path
-            assert document["sentences"] == packaged[path.name]["sentences"], path
+            part = "decisions" if document["task"] == results.REMEMBERING else "sentences"
+            assert document[part] == packaged[path.name][part], path
             assert f"`repeats/{folder.name}`" in listed
