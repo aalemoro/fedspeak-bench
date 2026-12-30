@@ -103,3 +103,67 @@ def test_the_results_that_ship_with_the_package_all_hold_together():
     for held in results.load_all():
         results.check(held)
         assert held["sentences"]["n"] == len(held["answers"])
+
+
+# The second part: a file about decisions
+
+
+def remembered(**changes):
+    held = {
+        "schema": 1,
+        "task": "remembering",
+        "classifier": {"kind": "model", "name": "qwen2.5:0.5b", "prompt": {"name": "plain", "sha256": "ab" * 32}},
+        "decisions": {"n": 4, "of": 273, "sha256": "cd" * 32},
+        "answers": "rh?l",
+        "sizes": [25, None, None, 50],
+        "score": {
+            "n": 4,
+            "unreadable": 1,
+            "decision": {"right": 2, "share": 0.5, "interval": [0.15, 0.85]},
+            "decision_and_size": {"right": 1, "share": 0.25, "interval": [0.05, 0.7]},
+        },
+    }
+    held.update(changes)
+    return held
+
+
+def test_a_file_about_decisions_is_named_and_read_back(tmp_path):
+    path = results.write(tmp_path, remembered())
+    assert path.name == "qwen2.5-0.5b__plain__decisions-first-4.json"
+    assert results.read(path) == remembered()
+    whole = remembered(decisions={"n": 4, "of": 4, "sha256": "cd" * 32})
+    assert results.file_name(whole) == "qwen2.5-0.5b__plain__decisions.json"
+    # Each task reads its own files of a folder that holds both.
+    results.write(tmp_path, document())
+    assert results.load_all(tmp_path) == [document()]
+    assert results.load_all(tmp_path, results.REMEMBERING) == [remembered()]
+
+
+@pytest.mark.parametrize(
+    "changes, said",
+    [
+        ({"answers": "rhxl"}, "no 'answers' made of r, h, l and ?"),
+        ({"answers": "dhn?"}, "no 'answers' made of r, h, l and ?"),
+        ({"sizes": [25, None, None]}, "'sizes' must hold one size, or null, for each answer"),
+        ({"sizes": None}, "'sizes' must hold one size, or null, for each answer"),
+        ({"sizes": [25, None, None, 0.5]}, "a size is a whole number of basis points, or null"),
+        ({"sizes": [25, None, None, True]}, "a size is a whole number of basis points, or null"),
+        ({"decisions": {"n": 5, "of": 273, "sha256": "cd" * 32}}, "4 answers for 5 decisions and a score over 4"),
+        ({"decisions": {"n": 4, "of": 273}}, "the decisions are not named by the SHA-256 of their table"),
+        ({"decisions": None}, "no 'decisions'"),
+        ({"classifier": {"kind": "baseline", "name": "always hold"}}, "the classifier needs the kind model and a name"),
+        ({"score": {"n": 4, "unreadable": 0, "decision": {}, "decision_and_size": {}}}, "the score counts 0 unreadable answers, the answers hold 1"),
+        (
+            {"score": {"n": 4, "unreadable": 1, "decision": {"right": 2, "interval": [0.1, 0.9]}}},
+            "the score has no 'decision_and_size' with its count and interval",
+        ),
+        (
+            {"score": {"n": 4, "unreadable": 1, "decision": {"right": 2}, "decision_and_size": {"right": 1, "interval": [0, 1]}}},
+            "the score has no 'decision' with its count and interval",
+        ),
+    ],
+)
+def test_a_file_about_decisions_that_does_not_hold_together_is_refused(changes, said):
+    with pytest.raises(results.ResultError) as refused:
+        results.check(remembered(**changes))
+    assert said in str(refused.value)

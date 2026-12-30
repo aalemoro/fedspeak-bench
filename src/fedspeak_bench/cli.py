@@ -1320,7 +1320,13 @@ def _recall(args: argparse.Namespace) -> str:
             "the_meeting_before": _recall_score(asked, floors[_AS_BEFORE])["decision"],
         },
         "cutoff": around,
-        "replies": {"openings": openings, "cut_at_the_limit": cut, "unreadable_examples": _examples(replies, given)},
+        "replies": {
+            "openings": openings,
+            "cut_at_the_limit": cut,
+            # Unlike a reply about a sentence of the dataset, a reply here quotes nothing that is not public.
+            "examples": _examples(replies, given, unreadable=False, most=8),
+            "unreadable_examples": _examples(replies, given),
+        },
         "run": {
             "date": time.strftime("%Y-%m-%d", time.gmtime()),
             "seconds": round(seconds, 1),
@@ -1368,12 +1374,21 @@ def _recall(args: argparse.Namespace) -> str:
     return "\n".join(lines)
 
 
-def _examples(replies: Sequence[ollama.Reply], given: Sequence[remembering.Answer], most: int = 5, length: int = 100) -> list[str]:
-    """The first few different replies that could not be read, shortened: what the rule that reads replies missed."""
+def _examples(
+    replies: Sequence[ollama.Reply],
+    given: Sequence[remembering.Answer],
+    unreadable: bool = True,
+    most: int = 5,
+    length: int = 100,
+) -> list[str]:
+    """The first few different replies, shortened: those that could not be read, or else all of them.
+
+    Kept in a results file so that what the rule that reads replies made of them can be checked against a few.
+    """
     kept: list[str] = []
     for reply, answer in zip(replies, given):
         text = " ".join(reply.text.split())[:length]
-        if answer.action is None and text not in kept:
+        if (answer.action is None or not unreadable) and text not in kept:
             kept.append(text)
         if len(kept) == most:
             break

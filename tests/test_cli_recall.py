@@ -168,8 +168,31 @@ def test_the_saved_file_holds_the_answers_the_sizes_and_what_was_asked(ollama_se
     assert (document["cutoff"]["after"]["n"], document["cutoff"]["after"]["right"]) == (24, 16)
     assert document["cutoff"]["after"]["always_hold"] == pytest.approx(16 / 24, abs=1e-6)
     assert document["replies"]["cut_at_the_limit"] == 0 and document["replies"]["unreadable_examples"] == []
+    # The first eight different replies, as they came: what the rule that reads them had to work with.
+    assert document["replies"]["examples"] == [
+        "Raise 25",
+        "Raise 50",
+        "Hold 0",
+        "Raise 75",
+        "The Committee decided to raise the target by 50 basis points.",
+        "The Committee decided to hold the target by 0 basis points.",
+        "The Committee decided to lower the target by 25 basis points.",
+        "Lower 25",
+    ]
     assert document["run"]["fedspeak_bench"] and "processor" in document["run"]
     assert results.read(path) == document
+
+
+def test_the_seed_and_the_limit_of_tokens_are_sent_as_given(ollama_server, capsys):
+    ollama_server.answer = lambda prompt: "hold"
+    status, out, _ = run(
+        capsys, "recall", "--model", ollama_server.model, "--host", ollama_server.address,
+        "--limit", "2", "--model-seed", "7", "--max-tokens", "12", "--json",
+    )  # fmt: skip
+    assert status == 0
+    asked = [asked for path, asked in ollama_server.requests if path == "/api/generate"]
+    assert [one["options"] for one in asked] == [{"seed": 7, "temperature": 0.0, "num_predict": 12}] * 2
+    assert json.loads(out)["classifier"]["options"] == {"temperature": 0, "seed": 7, "num_predict": 12}
 
 
 def test_the_size_is_counted_apart_from_the_decision_and_unreadable_replies_are_kept(ollama_server, capsys, tmp_path):
@@ -195,6 +218,10 @@ def test_the_size_is_counted_apart_from_the_decision_and_unreadable_replies_are_
         "As a language model I cannot recall this; it may have raised or lowered the target."
     ]
     assert all(size is None for code, size in zip(document["answers"], document["sizes"]) if code == "?")
+    # 2005: eight rises of 25 basis points. 1994: six rises, two of them of 25; three holds.
+    assert score["by_year"]["2005"] == {"n": 8, "right": 8, "right_with_size": 8}
+    assert score["by_year"]["1994"] == {"n": 9, "right": 9, "right_with_size": 5}
+    assert score["by_year"]["2022"] == {"n": 8, "right": 0, "right_with_size": 0}
 
 
 def test_recalled_ranks_the_files_with_the_two_answers_that_need_no_model(ollama_server, capsys, tmp_path):
@@ -272,6 +299,12 @@ def test_a_folder_may_hold_files_of_both_parts(ollama_server, capsys, tmp_path):
     assert status == 0 and "decisions" not in out
     status, out, _ = run(capsys, "recalled", "--results", str(tmp_path))
     assert status == 0 and out.startswith("The first 12 decisions of the FOMC")
+    # Files that answer other sets of decisions get a table each, the largest set first.
+    assert run(capsys, "recall", "--limit", "5", *arguments)[0] == 0
+    assert run(capsys, "recall", "--limit", "40", *arguments)[0] == 0
+    status, out, _ = run(capsys, "recalled", "--results", str(tmp_path))
+    titles = [line.split(" on the target")[0] for line in out.splitlines() if " decisions of the FOMC" in line]
+    assert titles == ["The first 40 decisions of the FOMC", "The first 12 decisions of the FOMC", "The first 5 decisions of the FOMC"]
     status, _, err = run(capsys, "compare", str(tmp_path / f"{results._slug(ollama_server.model)}__plain__decisions-first-12.json"), str(tmp_path / f"{results._slug(ollama_server.model)}__paper__sample.json"))
     assert status == 1 and "compare reads results of the reading part" in err
 

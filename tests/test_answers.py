@@ -89,6 +89,10 @@ from fedspeak_bench.answers import read_action, read_size
         ("The Committee increased the target range by 75 basis points.", "raise", 75),
         ("lowered the target range by 50 bps", "lower", 50),
         ("Cut. 25bp", "lower", 25),
+        ("Hiked 25", "raise", 25),
+        ("A hike of 50 basis points", "raise", 50),
+        ("Decreased by 25 basis points", "lower", 25),
+        ("Holding at the same level", "hold", None),
         ("The Committee cut rates by a quarter point", "lower", 25),
         ("A half-point reduction? No: it reduced the rate by half a percentage point.", "lower", 50),
         ("Raised by three-quarters of a percentage point", "raise", 75),
@@ -103,6 +107,8 @@ from fedspeak_bench.answers import read_action, read_size
         # A percentage is a level, not a size.
         ("Raise to 5.25%", "raise", None),
         ("Raise 5.25 percent", "raise", None),
+        ("Raise 5 percent", "raise", None),
+        ("Lower: 1%", "lower", None),
         # Not a whole number of basis points: not a size.
         ("Raise 0.25 basis points", "raise", None),
         # Negation is not understood, as for labels.

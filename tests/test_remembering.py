@@ -150,6 +150,16 @@ def test_the_counts_of_the_whole_table(table):
         remembering.count(table, truth[:2])
 
 
+def test_balanced_looks_at_the_decision_and_not_at_the_size(table):
+    wrong_sizes = [Answer(decision.action, 10) for decision in table]
+    assert remembering.balanced(table, wrong_sizes) == 1.0
+    assert remembering.count(table, wrong_sizes) == Count(273, 273, 180)
+    # Only the decisions that occur are averaged: among the eight rises of 2005 "raise" scores 1, not a third.
+    rises = [decision for decision in table if decision.last.year == 2005]
+    assert remembering.balanced(rises, [Answer("raise")] * 8) == 1.0
+    assert remembering.balanced([], []) == 0.0
+
+
 def test_a_count_is_a_share_with_a_wilson_interval():
     held = Count(273, 180, 150)
     assert held.share == pytest.approx(0.6593, abs=5e-5) and held.share_with_size == pytest.approx(0.5495, abs=5e-5)
