@@ -400,6 +400,8 @@ What to keep in mind:
 | `fedspeak-bench leaderboard` | Prints the recorded results, best first. Without options these are the files that ship with the package: no network and no model needed. |
 | `fedspeak-bench compare` | Counts the sentences that did not get the same answer in results files that answer the same sentences: the same model asked the same way more than once (folders), or any two files. |
 | `fedspeak-bench decisions` | Prints what the FOMC decided on the target for the federal funds rate at each meeting since February 1994, year by year. The table ships with the package: no network needed. |
+| `fedspeak-bench recall` | Asks a model held by an Ollama server on this machine what the FOMC decided at each meeting of that table, giving it the day and no text, and counts the right answers beside two answers that need no model. |
+| `fedspeak-bench recalled` | Prints the recorded answers about the decisions: how many each model got right, and how many before and after the training cut-off its publisher states. Without options these are the files that ship with the package: no network and no model needed. |
 | `fedspeak-bench --version` | Prints the version. |
 
 Which sentences, for `baselines` and `read`:
@@ -437,6 +439,20 @@ Options of `decisions`:
 | --- | --- |
 | `--year YEAR` | List the decisions of one year, one a line: the days, the kind of meeting, the decision, the target after it, and the day under which the Federal Reserve's table lists the change. |
 | `--rebuild` | Read the Federal Reserve's pages again (about thirty, two seconds apart, kept in the cache) and fail if they give another table than the one in the package. Takes the cache options below. |
+
+Options of `recall` (it also takes `--host`, `--model-seed` and `--save DIR`, as `read` does):
+
+| Option | Meaning |
+| --- | --- |
+| `--model NAME` | The model, as `ollama list` names it. Required. |
+| `--question plain\|recall` | Which question of the package to ask. Default: `plain`. |
+| `--question-file FILE` | A question of your own: a text file with `{event}` where the meeting goes. |
+| `--limit N` | Only the first N decisions of the table. |
+| `--cutoff YEAR-MONTH` | The last month of the model's training data, to split the answers at. Default: the one its publisher states, for the families of models the package knows one for. |
+| `--by-year` | Add the right answers of each year. For `recalled`: print them instead of the table, a column for each file. |
+| `--max-tokens N` | Longest reply, in tokens. Default: 32. |
+
+`recalled` takes `--results DIR`, as `leaderboard` does, and `--by-year`.
 
 Scores and output, for `baselines`, `published` and `read`:
 

@@ -16,13 +16,13 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from . import data, decisions, ollama, prompts, published, repeats, results
+from . import data, decisions, ollama, prompts, published, remembering, repeats, results
 from .answers import read_label
 from .baselines import MajorityClass, WordList, word_list_identity
 from .data import DataError, Sentence
 from .decisions import DecisionError
 from .labels import LABELS
-from .metrics import Difference, Interval, Score, paired_difference, score
+from .metrics import Difference, Interval, Score, paired_difference, score, wilson
 from .ollama import OllamaError
 from .results import ResultError
 
@@ -209,6 +209,74 @@ def _parser() -> argparse.ArgumentParser:
     _add_cache_options(decided)
     decided.add_argument("--json", action="store_true", help="print every decision as JSON instead of text")
     decided.set_defaults(run=_decisions)
+
+    recall = commands.add_parser(
+        "recall",
+        help="ask a local model what the FOMC decided at each meeting, giving it the day and no text",
+        description=(
+            "Ask a model held by an Ollama server on this machine what the FOMC decided at each meeting of the "
+            "package's table of decisions: raise, hold or lower, and by how many basis points. One request a "
+            "decision, at temperature 0, with the day and no text. The share of right answers is set beside two "
+            "answers that need no model, and split at the training cut-off the model's publisher states, if any. "
+            "A reply that names no decision, or more than one, is unreadable and counts as wrong."
+        ),
+    )
+    recall.add_argument("--model", required=True, metavar="NAME", help="the model, as `ollama list` names it")
+    asked = recall.add_mutually_exclusive_group()
+    asked.add_argument(
+        "--question",
+        choices=remembering.NAMES,
+        default=remembering.NAMES[0],
+        help="which question of the package to ask (default: plain)",
+    )
+    asked.add_argument(
+        "--question-file",
+        type=Path,
+        metavar="FILE",
+        help="a question of your own: a text file with {event} where the meeting goes",
+    )
+    recall.add_argument("--limit", type=_positive, metavar="N", help="only the first N decisions of the table")
+    recall.add_argument(
+        "--cutoff",
+        type=_month,
+        metavar="YEAR-MONTH",
+        help="the last month of the model's training data, to split the answers at (default: the one its "
+        "publisher states, for the families the package knows one for)",
+    )
+    recall.add_argument("--by-year", action="store_true", help="add the right answers of each year")
+    recall.add_argument(
+        "--host",
+        metavar="ADDRESS",
+        help=f"where Ollama listens; this machine only (default: $OLLAMA_HOST, else {ollama.DEFAULT_ADDRESS})",
+    )
+    recall.add_argument(
+        "--max-tokens", type=_positive, default=32, metavar="N", help="longest reply, in tokens (default: 32)"
+    )
+    recall.add_argument(
+        "--model-seed", type=int, default=1, metavar="N", help="seed sent with every request (default: 1)"
+    )
+    recall.add_argument(
+        "--save", type=Path, metavar="DIR", help="also write the answers and the score as a results file in DIR"
+    )
+    recall.add_argument("--json", action="store_true", help="print the results file as JSON instead of text")
+    recall.set_defaults(run=_recall)
+
+    recalled = commands.add_parser(
+        "recalled",
+        help="the recorded answers about the FOMC's decisions: how many each model got right",
+        description=(
+            "Print what the recorded models answered about the FOMC's decisions: the share they got right, with "
+            "and without the size, beside the two answers that need no model, and before and after each model's "
+            "stated training cut-off. Every file is scored again from its answers and the package's table of "
+            "decisions. Without --results, these are the files that ship with the package: no network, no model."
+        ),
+    )
+    recalled.add_argument(
+        "--results", type=Path, metavar="DIR", help="read the results files of DIR instead of the package's"
+    )
+    recalled.add_argument("--by-year", action="store_true", help="the right answers of each year instead, a column a file")
+    recalled.add_argument("--json", action="store_true", help="print JSON instead of text")
+    recalled.set_defaults(run=_recalled)
 
     again = commands.add_parser(
         "compare",
@@ -743,12 +811,7 @@ def _leaderboard(args: argparse.Namespace) -> str:
     return "\n".join(lines)
 
 
-def _span(first, last, year: bool = True) -> str:
-    """``3-4 February 1994``, ``30 April-1 May 2019``, ``15 March 2020``."""
-    end = f"{last.day} {last:%B}" + (f" {last.year}" if year else "")
-    if first == last:
-        return end
-    return f"{first.day}-{end}" if first.month == last.month else f"{first.day} {first:%B}-{end}"
+_span = remembering.span
 
 
 def _decision_json(decision: decisions.Decision) -> dict[str, object]:
@@ -949,6 +1012,8 @@ def _compare(args: argparse.Namespace) -> str:
                 groups.setdefault(results.file_name(document), []).append((where, document))
     else:
         groups["-"] = [(where, results.read(path)) for path, where in zip(paths, shown)]
+    if any(held["task"] != results.TASK for runs in groups.values() for _, held in runs):
+        raise ResultError("compare reads results of the reading part; a file here holds answers about decisions")
     alone = {name: runs[0][0] for name, runs in groups.items() if len(runs) < 2}
     groups = {name: runs for name, runs in groups.items() if len(runs) > 1}
     if not groups:
@@ -1066,6 +1131,393 @@ def _compare(args: argparse.Namespace) -> str:
     if alone:
         lines += ["", f"In one place only, not compared: {len(alone)} " + ("file" if len(alone) == 1 else "files") + "."]
     lines.append("")
+    return "\n".join(lines)
+
+
+# Remembering ------------------------------------------------------------
+
+_HOLD_ALWAYS, _AS_BEFORE = 'always "hold"', "the meeting before"
+
+
+def _share(right: int, n: int) -> dict[str, object]:
+    return {"right": right, "share": _rounded(right / n, STORED_DIGITS), "interval": _pair(wilson(right, n), STORED_DIGITS)}
+
+
+def _recall_score(asked: Sequence[decisions.Decision], given: Sequence[remembering.Answer]) -> dict[str, object]:
+    """The score part of a results file about decisions: everything in it follows from the answers and the table."""
+    total = remembering.count(asked, given)
+    said = Counter(answer.action for answer in given)
+    return {
+        "n": total.n,
+        "unreadable": said[None],
+        "decision": _share(total.right, total.n),
+        "decision_and_size": _share(total.right_with_size, total.n),
+        "balanced": _rounded(remembering.balanced(asked, given), STORED_DIGITS),
+        "by_decision": {
+            action: {"n": held.n, "answered": said[action], "right": held.right, "right_with_size": held.right_with_size}
+            for action, held in remembering.by_action(asked, given).items()
+        },
+        "by_year": {
+            str(year): {"n": held.n, "right": held.right, "right_with_size": held.right_with_size}
+            for year, held in remembering.by_year(asked, given).items()
+        },
+    }
+
+
+def _floors(asked: Sequence[decisions.Decision], table: Sequence[decisions.Decision]) -> dict[str, list[remembering.Answer]]:
+    """The two answers that need no model."""
+    return {_HOLD_ALWAYS: remembering.always_hold(asked), _AS_BEFORE: remembering.same_as_before(asked, table)}
+
+
+def _around(
+    asked: Sequence[decisions.Decision], given: Sequence[remembering.Answer], cutoff: remembering.Cutoff | None
+) -> dict[str, object] | None:
+    """The answers up to a training cut-off and after it, each beside always "hold" on the same decisions."""
+    if cutoff is None:
+        return None
+    halves = {}
+    floor = remembering.always_hold(asked)
+    for name, held, level in zip(
+        ("through", "after"),
+        remembering.around(asked, given, cutoff.last_day),
+        remembering.around(asked, floor, cutoff.last_day),
+    ):
+        halves[name] = {"n": held.n}
+        if held.n:
+            halves[name].update(_share(held.right, held.n))
+            halves[name]["right_with_size"] = held.right_with_size
+            halves[name]["always_hold"] = _rounded(level.share, STORED_DIGITS)
+    return {"month": f"{cutoff.year}-{cutoff.month:02d}", "source": cutoff.source, "address": cutoff.address, **halves}
+
+
+def _decisions_title(asked: Sequence[decisions.Decision], of: int) -> str:
+    counts = Counter(decision.action for decision in asked)
+    text = (
+        f"{len(asked)} decisions of the FOMC on the target for the federal funds rate, "
+        f"{_span(asked[0].first, asked[0].last)} to {_span(asked[-1].first, asked[-1].last)}"
+    )
+    if len(asked) != of:
+        text = f"The first {text}"
+    return f"{text}: " + ", ".join(f"{counts[action]} {action}" for action in decisions.ACTIONS)
+
+
+def _recall_lines(
+    asked: Sequence[decisions.Decision], rows: Sequence[tuple[str, Sequence[remembering.Answer], bool]], ranked: bool = False
+) -> list[str]:
+    """One line for each set of answers: ``(name, answers, whether a model gave them)``."""
+    table = [
+        [*([""] if ranked else []), "answers", "decision right", "with its size", "raises", "holds", "cuts", "answers r/h/l", "unreadable"]
+    ]
+    for rank, (name, given, asked_a_model) in enumerate(rows, 1):
+        total = remembering.count(asked, given)
+        each = remembering.by_action(asked, given)
+        said = Counter(answer.action for answer in given)
+        table.append(
+            [
+                *([str(rank)] if ranked else []),
+                name,
+                _figure(total.share, total.interval),
+                _figure(total.share_with_size, total.interval_with_size),
+                *(f"{each[action].right} of {each[action].n}" for action in decisions.ACTIONS),
+                "/".join(str(said[action]) for action in decisions.ACTIONS),
+                str(said[None]) if asked_a_model else "-",
+            ]
+        )
+    first = 1 if ranked else 0
+    return _columns(table, right={*([0] if ranked else []), first + 3, first + 4, first + 5, first + 6, first + 7})
+
+
+def _cutoff_lines(rows: Sequence[tuple[str, dict[str, object] | None]]) -> list[str]:
+    """One line for each model: its answers up to the stated cut-off and after it."""
+    table = [["answers", "stated cut-off", "decisions to it", "right", _HOLD_ALWAYS, "decisions after", "right", _HOLD_ALWAYS]]
+    for name, around in rows:
+        if around is None:
+            table.append([name, "not stated", "-", "-", "-", "-", "-", "-"])
+            continue
+        year, month = remembering.parse_month(str(around["month"]))
+        line = [name, f"{_MONTH_NAMES[month - 1]} {year}"]
+        for half in (around["through"], around["after"]):
+            if half["n"]:
+                line += [str(half["n"]), _stored(half["share"], half["interval"]), f"{half['always_hold']:.3f}"]
+            else:
+                line += ["0", "-", "-"]
+        table.append(line)
+    return _columns(table, right={2, 4, 5, 7})
+
+
+_MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")  # fmt: skip
+_RECALL_NOTES = [
+    "decision right: the share of decisions answered with what was decided; with its size: and by how many basis points",
+    "(a hold has no size). Intervals: 95%, Wilson. raises, holds, cuts: how many of each were answered as such.",
+    "answers r/h/l: how many replies said raise, hold, lower. An unreadable reply names no decision, or more than one, and counts as wrong.",
+    f"{_HOLD_ALWAYS} and {_AS_BEFORE} need no model: the second answers each meeting with the decision and size of the one before it.",
+]
+
+
+def _recall(args: argparse.Namespace) -> str:
+    try:
+        question = (
+            remembering.from_file(args.question_file) if args.question_file is not None else remembering.load(args.question)
+        )
+    except ValueError as error:
+        raise DataError(str(error)) from None
+    table = decisions.load()
+    asked = table[: args.limit] if args.limit is not None else table
+    client = ollama.Client(args.host)
+    version = client.version()
+    model = client.model(args.model)
+
+    replies: list[ollama.Reply] = []
+    started = time.monotonic()
+    for number, decision in enumerate(asked, 1):
+        replies.append(
+            client.generate(
+                model.name, question.fill(remembering.event(decision)), seed=args.model_seed, max_tokens=args.max_tokens
+            )
+        )
+        if number % 50 == 0 or number == len(asked):
+            print(f"{number:,} of {len(asked):,} decisions, {time.monotonic() - started:,.0f} s", file=sys.stderr, flush=True)
+    seconds = time.monotonic() - started
+
+    given = [remembering.read(reply.text) for reply in replies]
+    answers, sizes = remembering.encode(given)
+    if args.cutoff is not None:
+        cutoff: remembering.Cutoff | None = remembering.Cutoff(*args.cutoff, "given with --cutoff", "")
+    else:
+        cutoff = remembering.stated_cutoff(model.name)
+    around = _around(asked, given, cutoff)
+    floors = _floors(asked, table)
+    openings = _openings([reply.text for reply in replies])
+    cut = sum(reply.cut for reply in replies)
+    document = {
+        "schema": results.SCHEMA,
+        "task": results.REMEMBERING,
+        "classifier": {
+            "kind": "model",
+            "name": model.name,
+            "digest": model.digest,
+            "family": model.family,
+            "parameter_size": model.parameter_size,
+            "quantization": model.quantization,
+            "format": model.format,
+            "served_by": f"Ollama {version}",
+            "prompt": {"name": question.name, "sha256": question.sha256, "credit": question.credit},
+            "options": {"temperature": 0, "seed": args.model_seed, "num_predict": args.max_tokens},
+        },
+        "decisions": {
+            "source": "Board of Governors of the Federal Reserve System",
+            "first": asked[0].first.isoformat(),
+            "last": asked[-1].last.isoformat(),
+            "n": len(asked),
+            "of": len(table),
+            "sha256": remembering.table_sha256(asked),
+        },
+        "answers": answers,
+        "sizes": sizes,
+        "score": _recall_score(asked, given),
+        "floors": {
+            "always_hold": _recall_score(asked, floors[_HOLD_ALWAYS])["decision"],
+            "the_meeting_before": _recall_score(asked, floors[_AS_BEFORE])["decision"],
+        },
+        "cutoff": around,
+        "replies": {"openings": openings, "cut_at_the_limit": cut, "unreadable_examples": _examples(replies, given)},
+        "run": {
+            "date": time.strftime("%Y-%m-%d", time.gmtime()),
+            "seconds": round(seconds, 1),
+            "prompt_tokens": sum(reply.prompt_tokens for reply in replies),
+            "reply_tokens": sum(reply.reply_tokens for reply in replies),
+            "processors": os.cpu_count(),
+            "processor": processor_name(),
+            "machine": f"{platform.system()} {platform.machine()}",
+            "fedspeak_bench": __version__,
+        },
+    }
+    saved = results.write(args.save, document) if args.save is not None else None
+    if args.json:
+        return _json(document)
+
+    name = f"{model.name}, {question.name}"
+    lines = [
+        f"{model.name} ({model.described()}) through Ollama {version} at {client.endpoint}",
+        f"question \"{question.name}\" ({question.credit}; SHA-256 {question.sha256[:12]}), temperature 0, "
+        f"seed {args.model_seed}, at most {args.max_tokens} tokens a reply",
+        _decisions_title(asked, len(table)),
+        "",
+        *_recall_lines(asked, [(name, given, True), *((floor, said, False) for floor, said in floors.items())]),
+        "",
+    ]
+    if around is not None:
+        lines += [*_cutoff_lines([(name, around)]), "", f"Cut-off: {cutoff.source}.", ""]
+    else:
+        lines += [
+            f"No training cut-off is stated for {model.name} where it was looked for; give one with --cutoff YEAR-MONTH "
+            "to split the answers at it.",
+            "",
+        ]
+    if args.by_year:
+        lines += [*_by_year_lines(asked, table, [(name, given)]), ""]
+    lines += [
+        *_RECALL_NOTES,
+        f"Replies begin with: {', '.join(f'{word} {count:,}' for word, count in openings.items())}. "
+        f"Cut at the limit of tokens: {cut:,}.",
+        f"{seconds:,.0f} s for {len(asked):,} requests: "
+        f"{document['run']['prompt_tokens']:,} tokens read, {document['run']['reply_tokens']:,} written.",
+        *([f"wrote {saved.as_posix()}"] if saved is not None else []),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _examples(replies: Sequence[ollama.Reply], given: Sequence[remembering.Answer], most: int = 5, length: int = 100) -> list[str]:
+    """The first few different replies that could not be read, shortened: what the rule that reads replies missed."""
+    kept: list[str] = []
+    for reply, answer in zip(replies, given):
+        text = " ".join(reply.text.split())[:length]
+        if answer.action is None and text not in kept:
+            kept.append(text)
+        if len(kept) == most:
+            break
+    return kept
+
+
+def _by_year_lines(
+    asked: Sequence[decisions.Decision],
+    table: Sequence[decisions.Decision],
+    columns: Sequence[tuple[str, Sequence[remembering.Answer]]],
+) -> list[str]:
+    """Right answers of each year: the decisions, the two answers without a model, then a column for each set of answers."""
+    floors = _floors(asked, table)
+    numbered = len(columns) > 1
+    heads = [str(number) for number in range(1, len(columns) + 1)] if numbered else [name for name, _ in columns]
+    rows = [["year", "decisions", "r/h/l", _HOLD_ALWAYS, _AS_BEFORE, *heads]]
+    sets = [floors[_HOLD_ALWAYS], floors[_AS_BEFORE], *(given for _, given in columns)]
+    yearly = [remembering.by_year(asked, given) for given in sets]
+    for year in yearly[0]:
+        members = [decision for decision in asked if decision.last.year == year]
+        rows.append(
+            [
+                str(year),
+                str(len(members)),
+                "/".join(str(sum(decision.action == action for decision in members)) for action in decisions.ACTIONS),
+                *(str(held[year].right) for held in yearly),
+            ]
+        )
+    rows.append(
+        [
+            "all",
+            str(len(asked)),
+            "/".join(str(sum(decision.action == action for decision in asked)) for action in decisions.ACTIONS),
+            *(str(sum(one.right for one in held.values())) for held in yearly),
+        ]
+    )
+    lines = ["Decisions answered right, year by year (the decision alone; r/h/l: the raises, holds and cuts of the year)", ""]
+    lines += _columns(rows, right=set(range(1, len(rows[0]))))
+    if numbered:
+        lines += ["", *(f"{number:>2}: {name}" for number, (name, _) in enumerate(columns, 1))]
+    return lines
+
+
+def _recalled(args: argparse.Namespace) -> str:
+    documents = results.load_all(args.results, results.REMEMBERING)
+    where = _shown(args.results) if args.results is not None else "the package's results folder"
+    if not documents:
+        raise DataError(f"no results files about the FOMC's decisions in {where}")
+    table = decisions.load()
+
+    # (how many decisions, the table's SHA-256) -> the files that answer them
+    groups: dict[tuple[int, str], list[dict[str, object]]] = {}
+    differing = []
+    for document in documents:
+        part = document["decisions"]
+        asked = table[: part["n"]]
+        if part["n"] > len(table) or remembering.table_sha256(asked) != part["sha256"]:
+            raise DataError(
+                f"{results.file_name(document)} answers another table of decisions than the one in this package "
+                f"(SHA-256 {str(part['sha256'])[:12]})"
+            )
+        given = remembering.decode(document["answers"], document["sizes"])
+        if _recall_score(asked, given) != document["score"]:
+            differing.append(results.file_name(document))
+        groups.setdefault((part["n"], part["sha256"]), []).append({**document, "_given": given})
+    if differing:
+        raise DataError("the answers of these files do not give the figures stored beside them: " + ", ".join(differing))
+
+    tables = []
+    for (n, _), members in sorted(groups.items(), key=lambda group: -group[0][0]):
+        asked = table[:n]
+        rows = [
+            {
+                "name": f"{held['classifier']['name']}, {held['classifier']['prompt']['name']}",
+                "file": results.file_name(held),
+                "model": True,
+                "given": held["_given"],
+                "document": held,
+                "around": _around(asked, held["_given"], remembering.stated_cutoff(str(held["classifier"]["name"]))),
+            }
+            for held in members
+        ]
+        rows += [
+            {"name": floor, "file": None, "model": False, "given": said, "document": None, "around": None}
+            for floor, said in _floors(asked, table).items()
+        ]
+        rows.sort(key=lambda row: (-remembering.count(asked, row["given"]).right, not row["model"], row["name"]))
+        tables.append((asked, rows))
+
+    if args.json:
+        return _json(
+            {
+                "results": where,
+                "tables": [
+                    {
+                        "decisions": {
+                            "n": len(asked),
+                            "of": len(table),
+                            "first": asked[0].first.isoformat(),
+                            "last": asked[-1].last.isoformat(),
+                            **{action: sum(decision.action == action for decision in asked) for action in decisions.ACTIONS},
+                        },
+                        "rows": [
+                            {
+                                "rank": rank,
+                                "answers": row["name"],
+                                **({"file": row["file"], "classifier": row["document"]["classifier"]} if row["model"] else {}),
+                                "score": _recall_score(asked, row["given"]),
+                                **({"cutoff": row["around"]} if row["model"] else {}),
+                            }
+                            for rank, row in enumerate(rows, 1)
+                        ],
+                    }
+                    for asked, rows in tables
+                ],
+            }
+        )
+
+    lines: list[str] = []
+    for asked, rows in tables:
+        lines += [_decisions_title(asked, len(table)), ""]
+        models = [row for row in rows if row["model"]]
+        if args.by_year:
+            lines += _by_year_lines(asked, table, [(row["name"], row["given"]) for row in models])
+            lines.append("")
+            continue
+        lines += _recall_lines(asked, [(row["name"], row["given"], row["model"]) for row in rows], ranked=True)
+        lines += [
+            "",
+            "Before and after the training cut-off that each model's publisher states (decision right)",
+            "",
+            *_cutoff_lines([(row["name"], row["around"]) for row in models]),
+            "",
+        ]
+    if not args.by_year:
+        lines += [
+            "Most decisions right first. " + _RECALL_NOTES[0][0].upper() + _RECALL_NOTES[0][1:],
+            *_RECALL_NOTES[1:],
+            "Cut-offs: " + "; ".join(f"{family}: {cutoff} ({cutoff.source})" for family, cutoff in remembering.CUTOFFS.items()) + ".",
+        ]
+    lines += [
+        f"Each line of a model is a file of {where}, scored again here from its answers and the package's table of decisions.",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -1334,6 +1786,13 @@ def _rounded(value: float, digits: int = 4) -> float:
 
 def _json(document: object) -> str:
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+
+
+def _month(text: str) -> tuple[int, int]:
+    try:
+        return remembering.parse_month(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
 
 
 def _positive(text: str) -> int:
