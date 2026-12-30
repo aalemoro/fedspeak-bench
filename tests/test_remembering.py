@@ -78,7 +78,7 @@ def test_every_decision_gets_a_question_of_its_own(table):
 
 def test_a_question_of_ones_own_needs_the_mark_once_and_a_name_of_its_own(tmp_path):
     mine = tmp_path / "mine.txt"
-    mine.write_text("What happened {event}?\r\n", encoding="utf-8")
+    mine.write_bytes(b"What happened {event}?\r\n")
     question = remembering.from_file(mine)
     assert (question.name, question.text, question.credit) == ("mine", "What happened {event}?", "read from mine.txt")
     mine.write_text("What happened?", encoding="utf-8")
