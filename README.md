@@ -282,7 +282,7 @@ The same sentences answered more than once: files with the same name in src/feds
 
 classifier    wording      sentences  runs  asked the same way  weighted F1     another answer
 gemma3:1b     definitions        496     3  yes                 0.430 to 0.432  20 (4.0%)
-gemma3:4b     definitions        496     2  yes                 0.568           0
+gemma3:4b     definitions        496     3  yes                 0.568 to 0.582  21 (4.2%)
 llama3.2:1b   definitions        496     4  yes                 0.086 to 0.090  1 (0.2%)
 llama3.2:1b   paper              496     2  yes                 0.086           0
 llama3.2:3b   definitions        496     3  yes                 0.553 to 0.559  15 (3.0%)
@@ -293,7 +293,7 @@ smollm2:1.7b  definitions        496     4  yes                 0.331           
 
 another answer: the sentences that did not get the same answer in every run.
 asked the same way: the files name the same build of the model, the same wording, settings and server.
-5 of 9 gave every sentence the same answer in every run.
+4 of 9 gave every sentence the same answer in every run.
 
 Where the runs differ, run by run:
 
@@ -301,6 +301,9 @@ classifier    wording      from                        weighted F1  answers d/h/
 gemma3:1b     definitions  src/fedspeak_bench/results  0.432            1/198/296                          -  2026-12-28  not recorded
 gemma3:1b     definitions  repeats/52458317528         0.430            1/206/287                         15  2026-12-29  AMD EPYC 7763 64-Core Processor
 gemma3:1b     definitions  repeats/52458327112         0.431            1/199/295                         13  2026-12-29  Intel(R) Xeon(R) 6975P-C
+gemma3:4b     definitions  src/fedspeak_bench/results  0.568           69/171/256                          -  2026-12-28  not recorded
+gemma3:4b     definitions  repeats/52458317528         0.568           69/171/256                          0  2026-12-29  AMD EPYC 9V45 96-Core Processor
+gemma3:4b     definitions  repeats/52458327112         0.582           83/154/259                         21  2026-12-29  AMD EPYC 7763 64-Core Processor
 llama3.2:1b   definitions  src/fedspeak_bench/results  0.090              5/491/0                          -  2026-12-28  not recorded
 llama3.2:1b   definitions  repeats/52234984039         0.090              5/491/0                          0  2026-12-28  not recorded
 llama3.2:1b   definitions  repeats/52458317528         0.086              4/492/0                          1  2026-12-29  AMD EPYC 7763 64-Core Processor
@@ -316,8 +319,8 @@ qwen2.5:1.5b  definitions  repeats/52458327112         0.338            370/56/7
 In one place only, not compared: 25 files.
 ```
 
-- **Five of nine gave the same 496 answers every time; four did not.** `qwen2.5:1.5b` gave another label to 40 sentences in one run of four, which moves its weighted F1 from 0.338 to 0.368. `gemma3:1b` gave three sets of answers in three runs, with 20 sentences that did not get the same label every time. `llama3.2:3b` changed 15 answers in one run of three, `llama3.2:1b` one answer in one run of four.
-- **The same processor, the same answers.** A hosted runner is whatever machine GitHub assigns. The files of 29 December record the processor; for those of 28 December it is in the job logs, and [`repeats/README.md`](repeats/README.md) lists it for every run. Among the 29 runs compared here there are 6 pairs of runs of one model on the same model of processor, and all 6 agree on every sentence. Of the 29 pairs on different processors, 18 agree and 11 do not. `qwen2.5:1.5b` gave the same answers on three Intel Xeon processors (a 6975P-C twice, a 6973P-C) and the other answers on an AMD EPYC 9V74; `llama3.2:3b` the same on an Intel Xeon Platinum 8370C and an AMD EPYC 9V45, others on an AMD EPYC 7763; `gemma3:1b` ran on three processors and gave three sets of answers.
+- **Four of nine gave the same 496 answers every time; five did not.** `qwen2.5:1.5b` gave another label to 40 sentences in one run of four, which moves its weighted F1 from 0.338 to 0.368. `gemma3:4b` changed 21 answers in one run of three (0.568 to 0.582). `gemma3:1b` gave three sets of answers in three runs, with 20 sentences that did not get the same label every time. `llama3.2:3b` changed 15 answers in one run of three, `llama3.2:1b` one answer in one run of four.
+- **The same processor, the same answers.** A hosted runner is whatever machine GitHub assigns. The files of 29 December record the processor; for those of 28 December it is in the job logs, and [`repeats/README.md`](repeats/README.md) lists it for every run. Among the 30 runs compared here there are 6 pairs of runs of one model on the same model of processor, and all 6 agree on every sentence. Of the 31 pairs on different processors, 18 agree and 13 do not. `qwen2.5:1.5b` gave the same answers on three Intel Xeon processors (a 6975P-C twice, a 6973P-C) and the other answers on an AMD EPYC 9V74; `llama3.2:3b` the same on an Intel Xeon Platinum 8370C and an AMD EPYC 9V45, others on an AMD EPYC 7763; `gemma3:4b` the same on an AMD EPYC 9V74 and a 9V45, others on an AMD EPYC 7763; `gemma3:1b` ran on three processors and gave three sets of answers.
 - **What it means for the tables.** A run is one draw. The intervals on this page come from drawing the sentences again, not the machine, so they do not include this. A difference of 0.03 between two models of this size may be the processor.
 - **What it does not show.** That the processor is the cause: no run chose its machine, and nothing else was held fixed on purpose beyond the model's build, the wording, the settings and the version of Ollama.
 
@@ -627,7 +630,7 @@ A language model that has read the news up to its training cut-off may know what
 - **Small models, on a CPU.** The models run here have between half a billion and a few billion parameters, in the quantised builds the Ollama library gives by default, because that is what a free CI runner without a GPU can run. Nothing here says how a large or a hosted model does. The only answers of a hosted model scored are ChatGPT's of May 2023, as the paper's authors publish them.
 - **Four wordings are four of many.** Each model is asked in up to four wordings and its scores can lie far apart; a fifth wording would give a fifth score. Three of the four differ only in the order of the labels, and that alone moves a score by up to 0.22 (see [The order of the labels](#the-order-of-the-labels)). The best figure of a model over its wordings is not its score: the table at the top is ordered by the mean.
 - **Replies cut at 48 tokens.** The paper's wording asks for the label and then an explanation; here the explanation is cut. A model that explains before it answers would be read as unreadable, and each file counts the replies that were cut.
-- **A run is not repeatable to the last answer.** Temperature 0 and a fixed seed, on one version of Ollama and one build of each model, named by its digest. Asked again the same way, four of nine combinations of model and wording changed between 1 and 40 of their 496 answers (see [Asked again](#asked-again)); the intervals here do not include that, and only the `definitions` wording was repeated. The same model in another quantisation, or served by other software, is another classifier.
+- **A run is not repeatable to the last answer.** Temperature 0 and a fixed seed, on one version of Ollama and one build of each model, named by its digest. Asked again the same way, five of nine combinations of model and wording changed between 1 and 40 of their 496 answers (see [Asked again](#asked-again)); the intervals here do not include that, and only the `definitions` wording was repeated. The same model in another quantisation, or served by other software, is another classifier.
 - **The models may have read the test.** The labelled sentences have been public since 2023, and the FOMC texts they come from for longer. The pages of the Ollama library state no training cut-off for these models, so it cannot be ruled out here that a model saw the sentences with their labels. A good score would not prove that a model reads Fedspeak; a bad one is not explained away by it.
 - **One test split.** 496 sentences give intervals about nine points wide. Differences smaller than that between two classifiers are not findings.
 - **One reference.** "Right" means agreeing with the labels of one team of annotators, who report agreeing with each other on about 91% of the split sentences before resolving their differences. The neutral class is by its definition a mix of "signals both ways" and "not about the policy stance".

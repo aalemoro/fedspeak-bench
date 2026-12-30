@@ -17,7 +17,7 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [x] The same wording with the three labels named in each of three orders, every label first once, second once and last once: the order alone moves a score by up to 0.22
 - [ ] The paper's wording with the paper's own limit of 1,000 tokens, on a model small enough to afford it, to see what the cut at 48 tokens costs
 - [ ] The same model in another quantisation, to see how much of a score is the build
-- [x] Every model run more than once on purpose in one wording, and `compare` to count the sentences on which runs differ: four of nine combinations changed between 1 and 40 of 496 answers, never between two runs on the same model of processor
+- [x] Every model run more than once on purpose in one wording, and `compare` to count the sentences on which runs differ: five of nine combinations changed between 1 and 40 of 496 answers, never between two runs on the same model of processor
 - [ ] The repeats extended to the other wordings, and enough runs for each model to give a score with the spread between runs beside it
 - [ ] Scores by source (minutes, press conferences, speeches) and by year, where the sample allows it
 - [ ] Hosted models, only when a key is present as a repository secret
