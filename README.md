@@ -401,7 +401,7 @@ What to keep in mind:
 | `fedspeak-bench published` | Scores the answers of ChatGPT that the paper's authors publish, and the two baselines, on the paper's three test splits, and sets the means beside the paper's figures. |
 | `fedspeak-bench read` | Asks a model held by an Ollama server on this machine for the label of every sentence, and scores its replies beside the two baselines. |
 | `fedspeak-bench leaderboard` | Prints the recorded results, best first. Without options these are the files that ship with the package: no network and no model needed. |
-| `fedspeak-bench compare` | Counts the sentences that did not get the same answer in results files that answer the same sentences: the same model asked the same way more than once (folders), or any two files. |
+| `fedspeak-bench compare` | Counts the sentences, or the decisions, that did not get the same answer in results files that answer the same ones: the same model asked the same way more than once (folders), or any two files. |
 | `fedspeak-bench decisions` | Prints what the FOMC decided on the target for the federal funds rate at each meeting since February 1994, year by year. The table ships with the package: no network needed. |
 | `fedspeak-bench recall` | Asks a model held by an Ollama server on this machine what the FOMC decided at each meeting of that table, giving it the day and no text, and counts the right answers beside two answers that need no model. |
 | `fedspeak-bench recalled` | Prints the recorded answers about the decisions: how many each model got right, and how many before and after the training cut-off its publisher states. Without options these are the files that ship with the package: no network and no model needed. |

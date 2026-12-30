@@ -280,12 +280,12 @@ def _parser() -> argparse.ArgumentParser:
 
     again = commands.add_parser(
         "compare",
-        help="count the sentences on which runs of the same classifier gave another answer",
+        help="count the sentences, or the decisions, on which runs of the same classifier gave another answer",
         description=(
-            "Compare results files that answer the same sentences. Given folders, the files that have the same "
-            "name in two or more of them are compared: the same model, wording and sentences, run more than "
-            "once. Given files, those files are compared, whatever they are called. No network, no model and "
-            "no dataset are needed: the files hold the answers."
+            "Compare results files that answer the same sentences, or the same decisions. Given folders, the "
+            "files that have the same name in two or more of them are compared: the same model, wording and "
+            "sentences, run more than once. Given files, those files are compared, whatever they are called. "
+            "No network, no model and no dataset are needed: the files hold the answers."
         ),
     )
     again.add_argument(
@@ -1008,23 +1008,41 @@ def _compare(args: argparse.Namespace) -> str:
     groups: dict[str, list[tuple[str, dict[str, object]]]] = {}
     if all(folders):
         for path, where in zip(paths, shown):
-            for document in results.load_all(path):
+            for document in results.load_all(path, task=None):
                 groups.setdefault(results.file_name(document), []).append((where, document))
     else:
         groups["-"] = [(where, results.read(path)) for path, where in zip(paths, shown)]
-    if any(held["task"] != results.TASK for runs in groups.values() for _, held in runs):
-        raise ResultError("compare reads results of the reading part; a file here holds answers about decisions")
     alone = {name: runs[0][0] for name, runs in groups.items() if len(runs) < 2}
     groups = {name: runs for name, runs in groups.items() if len(runs) > 1}
     if not groups:
         raise ResultError("no file has the same name in two of these folders: " + ", ".join(shown))
+    tasks = {held["task"] for runs in groups.values() for _, held in runs}
+    if len(tasks) > 1:
+        raise ResultError(
+            "these files belong to both parts: compare the files about sentences and the files about decisions apart"
+        )
+    # The second part's files hold decisions where the first part's hold sentences.
+    recalled = tasks == {results.REMEMBERING}
+    part, what = ("decisions", "decisions") if recalled else ("sentences", "sentences")
+    kinds = decisions.ACTIONS if recalled else LABELS
+    codes = remembering.CODES if recalled else results.CODES
+    figure, figure_key = ("decision right", "decision_right") if recalled else ("weighted F1", "weighted_f1")
+    answered = "answers r/h/l" if recalled else _ANSWERED
+
+    def figures(held: dict[str, object]) -> dict[str, object]:
+        if recalled:
+            return {
+                "decision_right": held["score"]["decision"]["share"],
+                "decision_and_size_right": held["score"]["decision_and_size"]["share"],
+            }
+        return {"weighted_f1": held["score"]["weighted_f1"], "accuracy": held["score"]["accuracy"]}
 
     compared = []
     for name, runs in sorted(groups.items()):
-        parts = [held["sentences"] for _, held in runs]
-        if any(part != parts[0] for part in parts[1:]):
+        parts = [held[part] for _, held in runs]
+        if any(one != parts[0] for one in parts[1:]):
             raise ResultError(
-                "these files do not answer the same sentences: " + ", ".join(f"{where}" for where, _ in runs)
+                f"these files do not answer the same {what}: " + ", ".join(f"{where}" for where, _ in runs)
                 + (f" ({name})" if name != "-" else "")
             )
         answers = [str(held["answers"]) for _, held in runs]
@@ -1041,8 +1059,13 @@ def _compare(args: argparse.Namespace) -> str:
                     if len({str((one.get("prompt") or {}).get("name", "-")) for one in described}) == 1
                     else "-"
                 ),
-                "sentences": parts[0],
+                part: parts[0],
                 "another_answer": repeats.unsettled(answers),
+                **(
+                    {"another_size": sum(len(set(sizes)) > 1 for sizes in zip(*(held["sizes"] for _, held in runs)))}
+                    if recalled
+                    else {}
+                ),
                 "asked_the_same_way": not unlike,
                 "differs_in": unlike,
                 "runs": [
@@ -1050,10 +1073,9 @@ def _compare(args: argparse.Namespace) -> str:
                         "from": where,
                         "classifier": _classifier_name(held["classifier"]),
                         "wording": str((held["classifier"].get("prompt") or {}).get("name", "-")),
-                        "weighted_f1": held["score"]["weighted_f1"],
-                        "accuracy": held["score"]["accuracy"],
+                        **figures(held),
                         "answers": {
-                            **{label: given.count(results.CODES[label]) for label in LABELS},
+                            **{kind: given.count(codes[kind]) for kind in kinds},
                             "unreadable": given.count(results.UNREADABLE),
                         },
                         "differs_from_the_first": repeats.differing(answers[0], given),
@@ -1064,7 +1086,11 @@ def _compare(args: argparse.Namespace) -> str:
                     }
                     for (where, held), given in zip(runs, answers)
                 ],
-                **({"crossed": repeats.crossed(answers[0], answers[1])} if len(runs) == 2 else {}),
+                **(
+                    {"crossed": repeats.crossed(answers[0], answers[1], tuple(codes.values()))}
+                    if len(runs) == 2
+                    else {}
+                ),
             }
         )
     settled = sum(group["another_answer"] == 0 for group in compared)
@@ -1074,14 +1100,16 @@ def _compare(args: argparse.Namespace) -> str:
 
     lines: list[str] = []
     if all(folders):
-        lines += [f"The same sentences answered more than once: files with the same name in {', '.join(shown)}", ""]
+        lines += [f"The same {what} answered more than once: files with the same name in {', '.join(shown)}", ""]
     else:
-        lines += [f"The same sentences answered by {len(paths)} files: {', '.join(shown)}", ""]
-    table = [["classifier", "wording", "sentences", "runs", "asked the same way", "weighted F1", "another answer"]]
+        lines += [f"The same {what} answered by {len(paths)} files: {', '.join(shown)}", ""]
+    table = [
+        ["classifier", "wording", what, "runs", "asked the same way", figure, "another answer", *(["another size"] if recalled else [])]
+    ]
     for group in compared:
-        scores = [run["weighted_f1"] for run in group["runs"]]
+        scores = [run[figure_key] for run in group["runs"]]
         low, high = f"{min(scores):.3f}", f"{max(scores):.3f}"
-        n = group["sentences"]["n"]
+        n = group[part]["n"]
         table.append(
             [
                 group["classifier"],
@@ -1091,19 +1119,21 @@ def _compare(args: argparse.Namespace) -> str:
                 "yes" if group["asked_the_same_way"] else "no: " + ", ".join(group["differs_in"]),
                 low if low == high else f"{low} to {high}",
                 f"{group['another_answer']:,}" + (f" ({group['another_answer'] / n:.1%})" if group["another_answer"] else ""),
+                *([f"{group['another_size']:,}"] if recalled else []),
             ]
         )
     lines += _columns(table, right={2, 3})
     lines += [
         "",
-        "another answer: the sentences that did not get the same answer in every run.",
+        f"another answer: the {what} that did not get the same answer in every run.",
+        *(["another size: the decisions for which the replies did not give the same size in every run."] if recalled else []),
         "asked the same way: the files name the same build of the model, the same wording, settings and server.",
-        f"{settled} of {len(compared)} gave every sentence the same answer in every run.",
+        f"{settled} of {len(compared)} gave every {what[:-1]} the same answer in every run.",
     ]
     moved = [group for group in compared if group["another_answer"]]
     if moved:
         lines += ["", "Where the runs differ, run by run:", ""]
-        table = [["classifier", "wording", "from", "weighted F1", _ANSWERED, "differs from the first on", "date", "processor"]]
+        table = [["classifier", "wording", "from", figure, answered, "differs from the first on", "date", "processor"]]
         for group in moved:
             for run in group["runs"]:
                 counts = run["answers"]
@@ -1112,8 +1142,8 @@ def _compare(args: argparse.Namespace) -> str:
                         run["classifier"],
                         run["wording"],
                         run["from"],
-                        f"{run['weighted_f1']:.3f}",
-                        "/".join(str(counts[label]) for label in LABELS),
+                        f"{run[figure_key]:.3f}",
+                        "/".join(str(counts[kind]) for kind in kinds),
                         f"{run['differs_from_the_first']:,}" if run is not group["runs"][0] else "-",
                         run["date"] or "-",
                         run["processor"] or "not recorded",
@@ -1122,8 +1152,8 @@ def _compare(args: argparse.Namespace) -> str:
         lines += _columns(table, right={4, 5})
     if len(compared) == 1 and "crossed" in compared[0]:
         crossed = compared[0]["crossed"]
-        names = {results.CODES[label]: label for label in LABELS} | {results.UNREADABLE: "unreadable"}
-        kept = [code for code in repeats.ORDER if code != results.UNREADABLE or any(crossed[code].values()) or any(row[code] for row in crossed.values())]
+        names = {codes[kind]: kind for kind in kinds} | {results.UNREADABLE: "unreadable"}
+        kept = [code for code in codes.values() if code != results.UNREADABLE or any(crossed[code].values()) or any(row[code] for row in crossed.values())]
         table = [["first \\ second"] + [names[code] for code in kept]]
         table += [[names[one]] + [f"{crossed[one][other]:,}" for other in kept] for one in kept]
         lines += ["", "How the answers of the first file became those of the second:", ""]

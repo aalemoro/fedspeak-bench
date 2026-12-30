@@ -307,7 +307,7 @@ def test_a_folder_may_hold_files_of_both_parts(ollama_server, capsys, tmp_path):
     titles = [line.split(" on the target")[0] for line in out.splitlines() if " decisions of the FOMC" in line]
     assert titles == ["The first 40 decisions of the FOMC", "The first 12 decisions of the FOMC", "The first 5 decisions of the FOMC"]
     status, _, err = run(capsys, "compare", str(tmp_path / f"{results._slug(ollama_server.model)}__plain__decisions-first-12.json"), str(tmp_path / f"{results._slug(ollama_server.model)}__paper__sample.json"))
-    assert status == 1 and "compare reads results of the reading part" in err
+    assert status == 1 and "these files belong to both parts" in err
 
 
 def test_what_cannot_be_done_is_said_in_one_line(ollama_server, capsys, tmp_path):
@@ -344,3 +344,56 @@ def test_a_question_of_ones_own_is_named_after_its_file(ollama_server, capsys, t
         "FOMC, on 18 April 1994, between two of its scheduled meetings: raise, hold or lower?",
     ]
     assert document["answers"] == "hhh" and document["sizes"] == [None, None, None]
+
+
+def test_compare_counts_the_decisions_that_two_runs_answered_differently(ollama_server, capsys, tmp_path):
+    name = serve(ollama_server, "gemma3:4b")
+    first, second = tmp_path / "first", tmp_path / "second"
+    ollama_server.answer = knows_until(2023)
+    assert run(capsys, "recall", "--model", name, "--host", ollama_server.address, "--save", str(first))[0] == 0
+
+    def another_day(prompt):
+        # The same answers, except in 2022 (seven rises and a hold): there "hold", and a size of its own in 2021.
+        decision = asked_about(prompt)
+        if decision.last.year == 2022:
+            return "Hold 0"
+        if decision.last.year == 2021:
+            return "Hold 10"
+        return knows_until(2023)(prompt)
+
+    ollama_server.answer = another_day
+    assert run(capsys, "recall", "--model", name, "--host", ollama_server.address, "--save", str(second))[0] == 0
+    ollama_server.answer = lambda prompt: "hold"
+    assert run(capsys, "recall", "--model", name, "--host", ollama_server.address, "--question", "recall", "--save", str(second))[0] == 0
+
+    status, out, _ = run(capsys, "compare", str(first), str(second))
+    assert status == 0
+    lines = out.splitlines()
+    assert lines[0] == f"The same decisions answered more than once: files with the same name in {_shown(first)}, {_shown(second)}"
+    assert lines[2].split() == [
+        "classifier", "wording", "decisions", "runs", "asked", "the", "same", "way", "decision", "right", "another", "answer", "another", "size",
+    ]  # fmt: skip
+    # Seven rises of 2022 became holds; the sizes differ there and in the eight holds of 2021 (0 against 10).
+    assert lines[3].split() == ["gemma3:4b", "plain", "273", "2", "yes", "0.945", "to", "0.971", "7", "(2.6%)", "15"]
+    assert "another answer: the decisions that did not get the same answer in every run." in lines
+    assert "another size: the decisions for which the replies did not give the same size in every run." in lines
+    assert "0 of 1 gave every decision the same answer in every run." in lines
+    at = lines.index("Where the runs differ, run by run:")
+    assert lines[at + 2].split()[:8] == ["classifier", "wording", "from", "decision", "right", "answers", "r/h/l", "differs"]
+    assert lines[at + 3].split()[:6] == ["gemma3:4b", "plain", _shown(first), "0.971", "51/188/34", "-"]
+    assert lines[at + 4].split()[:6] == ["gemma3:4b", "plain", _shown(second), "0.945", "44/195/34", "7"]
+    at = lines.index("How the answers of the first file became those of the second:")
+    assert [line.split() for line in lines[at + 2 : at + 6]] == [
+        ["first", "\\", "second", "raise", "hold", "lower"],
+        ["raise", "44", "7", "0"],
+        ["hold", "0", "188", "0"],
+        ["lower", "0", "0", "34"],
+    ]
+    assert lines[-1] == "In one place only, not compared: 1 file."
+
+    status, out, _ = run(capsys, "compare", str(first), str(second), "--json")
+    group = json.loads(out)["groups"][0]
+    assert (group["another_answer"], group["another_size"], group["decisions"]["n"]) == (7, 15, 273)
+    assert [one["decision_right"] for one in group["runs"]] == [0.970696, 0.945055]
+    assert group["runs"][1]["answers"] == {"raise": 44, "hold": 195, "lower": 34, "unreadable": 0}
+    assert group["crossed"]["r"] == {"r": 44, "h": 7, "l": 0, "?": 0}

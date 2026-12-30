@@ -29,10 +29,10 @@ def unsettled(runs: Sequence[str]) -> int:
     return sum(len(set(answers)) > 1 for answers in zip(*runs))
 
 
-def crossed(first: str, second: str) -> dict[str, dict[str, int]]:
-    """Counts of (answer in ``first``, answer in ``second``), every pair present."""
+def crossed(first: str, second: str, order: Sequence[str] = ORDER) -> dict[str, dict[str, int]]:
+    """Counts of (answer in ``first``, answer in ``second``), every pair of the characters in ``order`` present."""
     _same_length([first, second])
-    table = {one: {other: 0 for other in ORDER} for one in ORDER}
+    table = {one: {other: 0 for other in order} for one in order}
     for one, other in zip(first, second):
         table[one][other] += 1
     return table

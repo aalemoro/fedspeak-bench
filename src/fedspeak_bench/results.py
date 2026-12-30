@@ -108,10 +108,13 @@ def read(path: str | os.PathLike[str]) -> dict[str, object]:
     return document
 
 
-def load_all(directory: str | os.PathLike[str] | None = None, task: str = TASK) -> list[dict[str, object]]:
-    """Every results file of ``directory`` for ``task``, by file name; by default the ones in the package."""
+def load_all(directory: str | os.PathLike[str] | None = None, task: str | None = TASK) -> list[dict[str, object]]:
+    """Every results file of ``directory`` for ``task``, by file name; by default the ones in the package.
+
+    With ``task=None``, the files of a folder whatever their task.
+    """
     if directory is None:
-        folder = resources.files(__package__).joinpath("results", *_FOLDERS[task])
+        folder = resources.files(__package__).joinpath("results", *_FOLDERS[task or TASK])
         names = sorted(entry.name for entry in folder.iterdir() if entry.name.endswith(".json")) if folder.is_dir() else []
         documents = []
         for name in names:
@@ -120,13 +123,17 @@ def load_all(directory: str | os.PathLike[str] | None = None, task: str = TASK) 
                 check(document)
             except (ValueError, ResultError) as error:
                 raise ResultError(f"{name}: {error}") from None
-            if document["task"] == task:
+            if task is None or document["task"] == task:
                 documents.append(document)
         return documents
     directory = Path(directory)
     if not directory.is_dir():
         raise ResultError(f"no such folder: {directory}")
-    return [document for document in (read(path) for path in sorted(directory.glob("*.json"))) if document["task"] == task]
+    return [
+        document
+        for document in (read(path) for path in sorted(directory.glob("*.json")))
+        if task is None or document["task"] == task
+    ]
 
 
 def check(document: object) -> None:
