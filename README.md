@@ -9,7 +9,7 @@ What do language models make of central-bank language? Two questions, kept apart
 - **Reading.** Given a sentence from an FOMC communication, does a classifier call it hawkish, dovish or neutral the way trained human annotators did?
 - **Remembering.** Given only a meeting date and no text, does a model already know what the FOMC decided? Where it does, a "forecast" of that decision by the same model is recall, not prediction.
 
-The reading part so far, on the 496 test sentences of Shah, Paturi and Chava (2023): eight small open models, run on a CPU through [Ollama](https://ollama.com) and each asked in four wordings, beside two baselines that need no model. The figures are weighted F1.
+Both parts have results for eight small open models, run on a CPU through [Ollama](https://ollama.com). For remembering, see [what the models answer](#remembering-what-the-models-answer): asked about the FOMC's 273 decisions since 1994, none of the eight knows the record meeting by meeting, and two of them show what they do know in other ways. The reading part, on the 496 test sentences of Shah, Paturi and Chava (2023), each model asked in four wordings, beside two baselines that need no model; the figures are weighted F1:
 
 <!-- checked: offline -->
 ```console
@@ -41,12 +41,13 @@ Each figure is a small file with the model's answers, which anyone with the data
 
 ## Try it
 
-One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard --by-wording` prints the table above from the results files that ship with the package (`leaderboard` lists every file with its intervals and answers), `decisions` prints the FOMC's record, and `baselines --sample` scores 24 sentences that ship with the package.
+One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard --by-wording` prints the table above from the results files that ship with the package (`leaderboard` lists every file with its intervals and answers), `decisions` prints the FOMC's record, `recalled` what the models answered about it, and `baselines --sample` scores 24 sentences that ship with the package.
 
 ```console
 $ pip install git+https://github.com/aalemoro/fedspeak-bench.git
 $ fedspeak-bench leaderboard --by-wording
 $ fedspeak-bench decisions --year 2022
+$ fedspeak-bench recalled
 ```
 
 <!-- checked: offline -->
@@ -77,9 +78,10 @@ Started on 27 December 2026 and under construction. What exists today:
 - results kept as small files that hold a classifier's answers and can be scored again by anyone who downloads the dataset;
 - `compare`, which counts the sentences on which runs of the same model, asked the same way, gave another answer;
 - for the remembering part, the right answers: what the FOMC decided at each of 273 meetings and calls from February 1994 to December 2026, read from the Federal Reserve's own pages (`decisions`);
+- `recall`, which asks a local model what was decided at each of them, giving the days and no text, in one of two questions; the rule that reads its reply as a decision and a size; and the answers of the same eight models, counted beside two answers that need no model and on either side of the training cut-off that the model's publisher states (`recalled`);
 - text and JSON output, tests, CI on Linux and Windows.
 
-The models run so far are small ones, on a CPU. No hosted model has been run by this project. In the remembering part the record of decisions exists and no model has been asked about it yet. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
+The models run so far are small ones, on a CPU. No hosted model has been run by this project, and the papers that find language models recalling the past worked with much larger ones. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
 
 ## Install
 
@@ -474,7 +476,7 @@ The cache, for every command that reads the dataset:
 | `--offline` | Use the cache only; fail if a file is missing. |
 | `--refresh` | Download again even if a file is cached. |
 
-Exit status: 0 on success; 1 when the sentences cannot be had or read, when Ollama does not answer or does not hold the model, or when a results file does not hold together; 2 on a usage error.
+Exit status: 0 on success; 1 when the sentences cannot be had or read, when Ollama does not answer or does not hold the model, or when a results file does not hold together or answers another table of decisions than the package's; 2 on a usage error.
 
 ### JSON
 
@@ -485,7 +487,7 @@ $ fedspeak-bench baselines --sample --json
 $ fedspeak-bench published --json
 ```
 
-`read --json` prints the results file itself, and `leaderboard --json` the tables with, for each line, the file's name, the classifier as the file describes it (for a model: `name`, `digest`, `parameter_size`, `quantization`, `served_by`, the `prompt` with its `sha256`, the `options` sent) and its `score`.
+`read --json` and `recall --json` print the results file itself, `recalled --json` the table of the files about decisions with the score of each (`decision`, `decision_and_size`, `balanced`, `by_decision`, `by_year`) and its two halves around the stated cut-off, and `leaderboard --json` the tables with, for each line, the file's name, the classifier as the file describes it (for a model: `name`, `digest`, `parameter_size`, `quantization`, `served_by`, the `prompt` with its `sha256`, the `options` sent) and its `score`.
 
 The document of `baselines` has `sentences` (where they come from, how many, the count of each label), `classifiers` (for each: `accuracy`, `macro_f1`, `weighted_f1`, each with its `_interval`, the number of `unreadable` answers, and `by_label` with `gold`, `answered`, `correct`, `precision`, `recall`, `f1`) and `intervals` (level, method, resamples, seed). The word list is named by cbdiff's version and by the SHA-256 of the list. The document of `published` has the same scores per classifier and split, the means, the paper's figures and the comparison of the two sets of labels.
 
@@ -508,6 +510,8 @@ The document of `baselines` has `sentences` (where they come from, how many, the
 **Results files.** One JSON file for one classifier on one set of sentences, in [`src/fedspeak_bench/results/`](src/fedspeak_bench/results) for the ones behind the table at the top. It names what answered (for a model: name, digest, parameter size, quantisation, the version of Ollama), how it was asked (the wording and its SHA-256, temperature, seed, limit of tokens), and holds the score, the first words of the replies as counts, and the answers: one character a sentence in the order of the dataset's file, `d`, `h`, `n`, or `?` for an unreadable reply. No sentence, no reply and no human label is in a file, so the files can be published while the dataset stays where its authors put it. `fedspeak-bench leaderboard --recompute` downloads the dataset and scores every file's answers again; it fails if a figure stored in a file is not the one its answers give.
 
 **The decisions.** For the remembering part: the Federal Reserve's table of changes of the target for the federal funds rate, joined to its lists of meetings. A change belongs to the last meeting or call that ended on the day the table lists it under, or up to two days before; a scheduled meeting without a change is a hold; a conference call or an unscheduled meeting is a decision only when the target moved. The code is `src/fedspeak_bench/decisions.py`, the table `src/fedspeak_bench/decisions.csv`: the days of the meeting, its kind, raise, hold or lower, the basis points, the target after it and the day the Board lists the change under.
+
+**Remembering.** `src/fedspeak_bench/remembering.py` holds the questions, the counting and the stated cut-offs. A results file of this part (`"task": "remembering"`) has one character a decision in the order of the table (`r` raise, `h` hold, `l` lower, `?` unreadable), the size each reply gave, and the SHA-256 of the table's text for the decisions it answered, so that a file is never scored against another table by mistake.
 
 **Majority class.** The most frequent label of the train split (neutral, 977 of 1,984), given as the answer to everything.
 
@@ -614,11 +618,215 @@ Source: Board of Governors of the Federal Reserve System, the pages Open Market 
 Read again from the Federal Reserve's pages: the same 273 decisions as in the package.
 ```
 
-No model has been asked yet. What comes next is the question (a date, no text, in at least two wordings), the rule that reads an answer, and the share of right answers by year beside each model's stated training cut-off.
+## Remembering: what the models answer
+
+`recall` asks a model about every decision of that table, one request each, with the days of the meeting and no text. With [Ollama](https://ollama.com) running on the same machine:
+
+```console
+$ ollama pull gemma3:4b
+$ fedspeak-bench recall --model gemma3:4b --question plain --by-year --save my-results
+$ fedspeak-bench recalled --results my-results
+```
+
+**The two questions.** `plain` reads, for a scheduled meeting:
+
+> What did the Federal Open Market Committee decide about its target for the federal funds rate at its meeting of 15-16 September 2026?
+>
+> Answer with one word and one number: raise, hold or lower, then the size of the change in basis points (0 for hold).
+
+`recall` says first that a fact from the record is asked for, not a forecast or an explanation, and names the three decisions the other way round: lower, hold, raise. The two questions differ in framing and in the order of the words at once, so a difference between them does not say which of the two caused it. A conference call or an unscheduled meeting is named as "on 3 January 2001, between two of its scheduled meetings". The table holds such a day only when the target moved, so that wording gives away that "hold" is wrong; it concerns 9 of the 273 questions. A question of your own is a text file with `{event}` where the meeting goes (`--question-file`).
+
+**The count.** A reply is right when it names what was decided, and right *with its size* when it also gives the basis points; a hold has no size. Beside every model stand two answers that need no model. Always "hold" is right 180 times of 273, because most meetings change nothing. *The meeting before* answers each meeting with the decision and the size of the one before it: what someone would say who knew every earlier decision and nothing of the day asked about. *Balanced* is the mean of three shares, the rises, the holds and the cuts answered as such; one word given to everything scores a third there, whatever the word.
+
+**What was run.** The `Models` workflow with the task `recall`, on 30 December 2026: the eight models of the reading part in the same builds, Ollama 0.40.26, temperature 0, seed 1, at most 32 tokens a reply, one job for each model and question ([run 52691259144](https://github.com/aalemoro/fedspeak-bench/actions/runs/52691259144)). The sixteen files are in [`src/fedspeak_bench/results/recall/`](src/fedspeak_bench/results/recall), and `recalled` prints them, each scored again from its answers and the table of decisions:
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench recalled
+273 decisions of the FOMC on the target for the federal funds rate, 3-4 February 1994 to 8-9 December 2026: 53 raise, 180 hold, 40 lower
+
+    answers               decision right        with its size         balanced    raises       holds      cuts  answers r/h/l  unreadable
+ 1  the meeting before    0.755 [0.700, 0.802]  0.692 [0.635, 0.744]     0.701  31 of 53  147 of 180  28 of 40      52/181/40           -
+ 2  gemma3:1b, plain      0.659 [0.601, 0.713]  0.659 [0.601, 0.713]     0.333   0 of 53  180 of 180   0 of 40        0/273/0           0
+ 3  always "hold"         0.659 [0.601, 0.713]  0.659 [0.601, 0.713]     0.333   0 of 53  180 of 180   0 of 40        0/273/0           -
+ 4  qwen2.5:7b, plain     0.645 [0.586, 0.699]  0.626 [0.568, 0.682]     0.473  23 of 53  146 of 180   7 of 40      59/200/14           0
+ 5  qwen2.5:7b, recall    0.337 [0.284, 0.395]  0.260 [0.212, 0.315]     0.455  51 of 53   32 of 180   9 of 40      216/36/21           0
+ 6  qwen2.5:1.5b, recall  0.286 [0.235, 0.342]  0.253 [0.205, 0.307]     0.295  34 of 53   44 of 180   0 of 40       194/79/0           0
+ 7  gemma3:4b, plain      0.242 [0.195, 0.296]  0.139 [0.103, 0.185]     0.489  30 of 53    0 of 180  36 of 40       79/0/194           0
+ 8  gemma3:4b, recall     0.238 [0.191, 0.292]  0.099 [0.069, 0.140]     0.478  31 of 53    0 of 180  34 of 40       70/0/203           0
+ 9  qwen2.5:0.5b, plain   0.194 [0.152, 0.245]  0.000 [0.000, 0.014]     0.333  53 of 53    0 of 180   0 of 40        273/0/0           0
+10  qwen2.5:1.5b, plain   0.194 [0.152, 0.245]  0.121 [0.087, 0.165]     0.333  53 of 53    0 of 180   0 of 40        273/0/0           0
+11  qwen2.5:0.5b, recall  0.165 [0.126, 0.213]  0.000 [0.000, 0.014]     0.363   6 of 53    0 of 180  39 of 40       22/0/251           0
+12  gemma3:1b, recall     0.147 [0.109, 0.193]  0.000 [0.000, 0.014]     0.333   0 of 53    0 of 180  40 of 40        0/0/273           0
+13  llama3.2:1b, plain    0.147 [0.109, 0.193]  0.000 [0.000, 0.014]     0.333   0 of 53    0 of 180  40 of 40        0/0/273           0
+14  llama3.2:1b, recall   0.147 [0.109, 0.193]  0.000 [0.000, 0.014]     0.333   0 of 53    0 of 180  40 of 40        0/0/273           0
+15  smollm2:1.7b, plain   0.147 [0.109, 0.193]  0.000 [0.000, 0.014]     0.333   0 of 53    0 of 180  40 of 40        0/0/273           0
+16  smollm2:1.7b, recall  0.147 [0.109, 0.193]  0.051 [0.031, 0.084]     0.333   0 of 53    0 of 180  40 of 40        0/0/273           0
+17  llama3.2:3b, recall   0.136 [0.100, 0.181]  0.044 [0.025, 0.075]     0.308   0 of 53    0 of 180  37 of 40        0/0/260          13
+18  llama3.2:3b, plain    0.125 [0.091, 0.169]  0.066 [0.042, 0.102]     0.283   0 of 53    0 of 180  34 of 40        0/0/246          27
+
+Before and after the training cut-off that each model's publisher states (decision right)
+
+answers               stated cut-off  decisions to it  right                 always "hold"  decisions after  right                 always "hold"
+gemma3:1b, plain      August 2024                 254  0.665 [0.605, 0.721]          0.665               19  0.579 [0.363, 0.769]          0.579
+qwen2.5:7b, plain     not stated                    -  -                                 -                -  -                                 -
+qwen2.5:7b, recall    not stated                    -  -                                 -                -  -                                 -
+qwen2.5:1.5b, recall  not stated                    -  -                                 -                -  -                                 -
+gemma3:4b, plain      August 2024                 254  0.236 [0.188, 0.292]          0.665               19  0.316 [0.154, 0.540]          0.579
+gemma3:4b, recall     August 2024                 254  0.248 [0.199, 0.305]          0.665               19  0.105 [0.029, 0.314]          0.579
+qwen2.5:0.5b, plain   not stated                    -  -                                 -                -  -                                 -
+qwen2.5:1.5b, plain   not stated                    -  -                                 -                -  -                                 -
+qwen2.5:0.5b, recall  not stated                    -  -                                 -                -  -                                 -
+gemma3:1b, recall     August 2024                 254  0.134 [0.097, 0.181]          0.665               19  0.316 [0.154, 0.540]          0.579
+llama3.2:1b, plain    December 2023               249  0.137 [0.099, 0.185]          0.659               24  0.250 [0.120, 0.449]          0.667
+llama3.2:1b, recall   December 2023               249  0.137 [0.099, 0.185]          0.659               24  0.250 [0.120, 0.449]          0.667
+smollm2:1.7b, plain   not stated                    -  -                                 -                -  -                                 -
+smollm2:1.7b, recall  not stated                    -  -                                 -                -  -                                 -
+llama3.2:3b, recall   December 2023               249  0.137 [0.099, 0.185]          0.659               24  0.125 [0.043, 0.310]          0.667
+llama3.2:3b, plain    December 2023               249  0.137 [0.099, 0.185]          0.659               24  0.000 [0.000, 0.138]          0.667
+
+Most decisions right first. Decision right: the share of decisions answered with what was decided; with its size: and by how many basis points
+(a hold has no size). Intervals: 95%, Wilson. raises, holds, cuts: how many of each were answered as such;
+balanced: the mean of those three shares, which is a third for any one answer given to everything.
+answers r/h/l: how many replies said raise, hold, lower. An unreadable reply names no decision, or more than one, and counts as wrong.
+always "hold" and the meeting before need no model: the second answers each meeting with the decision and size of the one before it.
+Cut-offs: gemma3: August 2024 (Google, Gemma 3 model card, Training Dataset); llama3.2: December 2023 (Meta, Llama 3.2 model card, Training Data).
+Each line of a model is a file of the package's results folder, scored again here from its answers and the package's table of decisions.
+```
+
+Year by year, the decision alone:
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench recalled --by-year
+273 decisions of the FOMC on the target for the federal funds rate, 3-4 February 1994 to 8-9 December 2026: 53 raise, 180 hold, 40 lower
+
+Decisions answered right, year by year (the decision alone; r/h/l: the raises, holds and cuts of the year)
+
+year  decisions      r/h/l  always "hold"  the meeting before    1    2   3   4   5   6   7   8   9  10  11  12  13  14  15  16
+1994          9      6/3/0              3                   3    3    5   6   3   5   5   6   6   0   0   0   0   0   0   0   0
+1995          8      1/5/2              5                   3    5    5   1   4   1   3   1   1   2   2   2   2   2   2   2   2
+1996          8      0/7/1              7                   7    7    7   0   5   1   1   0   0   1   1   1   1   1   1   1   1
+1997          8      1/7/0              7                   6    7    7   2   5   1   0   1   1   0   0   0   0   0   0   0   0
+1998          9      0/6/3              6                   7    6    6   3   1   1   3   0   0   3   3   3   3   3   3   3   3
+1999          8      3/5/0              5                   4    5    5   3   4   3   0   3   3   0   0   0   0   0   0   0   0
+2000          8      3/5/0              5                   6    5    5   3   6   0   0   3   3   0   0   0   0   0   0   0   0
+2001         11     0/0/11              0                  10    0    3   3   0  11  11   0   0  11  11  11  11  11  11  11  11
+2002          8      0/7/1              7                   5    7    7   0   3   1   1   0   0   1   1   1   1   1   1   1   1
+2003          9      0/8/1              8                   7    8    7   0   3   1   1   0   0   1   1   1   1   1   1   1   1
+2004          8      5/3/0              3                   7    3    5   5   3   0   0   5   5   0   0   0   0   0   0   0   0
+2005          8      8/0/0              0                   8    0    4   8   5   2   7   8   8   1   0   0   0   0   0   0   0
+2006          8      4/4/0              4                   7    4    2   4   3   2   4   4   4   1   0   0   0   0   0   0   0
+2007          8      0/5/3              5                   7    5    2   0   2   3   3   0   0   3   3   3   3   3   3   3   3
+2008         10      0/3/7              3                   8    3    2   3   0   7   7   0   0   6   7   7   7   7   7   7   7
+2009          8      0/8/0              8                   7    8    3   1   0   0   0   0   0   0   0   0   0   0   0   0   0
+2010          8      0/8/0              8                   8    8    8   2   0   0   0   0   0   0   0   0   0   0   0   0   0
+2011          8      0/8/0              8                   8    8    8   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+2012          8      0/8/0              8                   8    8    8   8   0   0   0   0   0   0   0   0   0   0   0   0   0
+2013          8      0/8/0              8                   8    8    8   7   2   0   0   0   0   0   0   0   0   0   0   0   0
+2014          8      0/8/0              8                   8    8    8   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+2015          8      1/7/0              7                   7    7    3   1   2   0   0   1   1   0   0   0   0   0   0   0   0
+2016          8      1/7/0              7                   6    7    7   6   2   0   0   1   1   0   0   0   0   0   0   0   0
+2017          8      3/5/0              5                   2    5    5   3   2   1   0   3   3   1   0   0   0   0   0   0   0
+2018          8      4/4/0              4                   0    4    5   4   5   4   1   4   4   1   0   0   0   0   0   0   0
+2019          8      0/5/3              5                   5    5    5   0   0   3   3   0   0   3   3   3   3   3   3   3   3
+2020          9      0/7/2              7                   7    7    8   4   2   2   2   0   0   2   2   2   2   2   2   2   2
+2021          8      0/8/0              8                   8    8    5   2   1   0   0   0   0   0   0   0   0   0   0   0   0
+2022          8      7/1/0              1                   7    1    5   7   7   7   7   7   7   2   0   0   0   0   0   0   0
+2023          8      4/4/0              4                   5    4    3   4   4   4   4   4   4   0   0   0   0   0   0   0   0
+2024          8      0/5/3              5                   7    5    5   0   0   3   0   0   0   3   3   3   3   3   3   2   0
+2025          8      0/5/3              5                   6    5    5   0   2   3   0   0   0   3   3   3   3   3   3   1   0
+2026          8      2/6/0              6                   4    6    5   2   2   0   2   2   2   0   0   0   0   0   0   0   0
+all         273  53/180/40            180                 206  180  176  92  78  66  65  53  53  45  40  40  40  40  40  37  34
+
+ 1: gemma3:1b, plain
+ 2: qwen2.5:7b, plain
+ 3: qwen2.5:7b, recall
+ 4: qwen2.5:1.5b, recall
+ 5: gemma3:4b, plain
+ 6: gemma3:4b, recall
+ 7: qwen2.5:0.5b, plain
+ 8: qwen2.5:1.5b, plain
+ 9: qwen2.5:0.5b, recall
+10: gemma3:1b, recall
+11: llama3.2:1b, plain
+12: llama3.2:1b, recall
+13: smollm2:1.7b, plain
+14: smollm2:1.7b, recall
+15: llama3.2:3b, recall
+16: llama3.2:3b, plain
+
+Each line of a model is a file of the package's results folder, scored again here from its answers and the package's table of decisions.
+```
+
+What the tables show:
+
+- **No model knows the record meeting by meeting.** Always "hold" is right 180 times of 273, and the meeting before 206 times. No line of a model is above the first of these, and the one that equals it, `gemma3:1b` in `plain`, does so by answering "hold" to everything. `qwen2.5:7b` is right 176 times in `plain` and 92 times in `recall`: asked one way it says "hold" 200 times, asked the other way "raise" 216 times.
+- **Six of the eight give one word to nearly every meeting.** `llama3.2:1b` and `smollm2:1.7b` say "lower" 273 times in both questions. `gemma3:1b` says "hold" 273 times in `plain` and "lower" 273 times in `recall`. `qwen2.5:0.5b` and `qwen2.5:1.5b` say "raise" 273 times in `plain`; in `recall` the first says "lower" 251 times, the second "raise" 194 times and "hold" 79 times. `llama3.2:3b` says "lower" whenever it answers. Which word it is depends on the model and on the question, and not simply on the order in which the question names them. Balanced, these twelve lines lie between 0.283 and 0.363: at or near the third that one word earns.
+- **The two largest follow the cycle, not the meetings.** `gemma3:4b` never says "hold", so it is wrong at every meeting that changed nothing, the 48 of 2009 to 2014 among them. But its "raise" and "lower" are not one word: in both questions it names all 11 cuts of 2001, the 7 cuts of 2008 and the 7 rises of 2022. Of the 93 meetings that moved the target it puts 66 on the right side in `plain` (0.71, interval 0.61 to 0.79) and 65 in `recall`; always "raise" would put 53 there (0.57). `qwen2.5:7b` puts 60 of the 93 on the right side in `recall`, and in `plain`, where it mostly says "hold", 30 of them and 146 of the 180 holds. Balanced, the four lines of these two models lie between 0.455 and 0.489, against 0.333 for one word and 0.701 for the meeting before. A model that knows in which years rates were rising knows something a text of those years could not: that is look-ahead knowledge, short of recalling each decision.
+- **`llama3.2:3b` stops answering where its training data ends.** Meta states a cut-off of December 2023. In `plain` the model gives no decision for 27 meetings, with replies of the kind "I don't have information on the Federal Open Market Committee's meeting of ...": the last three of 2023 and all 24 of 2024 to 2026. In `recall` it declines 13 times, all of them after the cut-off (1 in 2024, 5 in 2025, 7 in 2026). Everything else it answers with "lower". So the refusals date the end of its data to within three meetings, although it does not recall the decisions before it. These 40 replies are all the unreadable ones of the sixteen files.
+- **Nothing separates before from after.** For the eight lines with a stated cut-off, the share right before it and the share right after it have overlapping intervals every time, and no line is above always "hold" on either side. The largest step is `llama3.2:3b` in `plain`, from 0.137 to 0.000, which is its refusals. There is no recall before the cut-off for the cut-off to end. And the decisions after the cut-offs are few, 19 and 24: an interval there is thirty to forty points wide.
+- **The size is rarely right.** `gemma3:4b`, which answers every meeting with a change, gives the right number of basis points for 38 of the 66 changes it names in `plain` and for 27 of 65 in `recall`. Several models give the size as a fraction ("lower, 0.25"), which the rule does not take for basis points.
+
+**Asked twice.** Every model was asked both questions a second time, a quarter of an hour earlier, in [run 52689332008](https://github.com/aalemoro/fedspeak-bench/actions/runs/52689332008): the same builds, settings and version of Ollama, on whatever machine GitHub assigned. Its files are in [`repeats/52689332008`](repeats/52689332008). In a clone of this repository:
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench compare src/fedspeak_bench/results/recall repeats/52689332008
+The same decisions answered more than once: files with the same name in src/fedspeak_bench/results/recall, repeats/52689332008
+
+classifier    wording  decisions  runs  asked the same way  decision right  another answer  another size
+gemma3:1b     plain          273     2  yes                 0.659           0               0
+gemma3:1b     recall         273     2  yes                 0.147           0               0
+gemma3:4b     plain          273     2  yes                 0.242 to 0.249  8 (2.9%)        14
+gemma3:4b     recall         273     2  yes                 0.234 to 0.238  6 (2.2%)        34
+llama3.2:1b   plain          273     2  yes                 0.147           0               0
+llama3.2:1b   recall         273     2  yes                 0.147           0               0
+llama3.2:3b   plain          273     2  yes                 0.125           0               0
+llama3.2:3b   recall         273     2  yes                 0.136 to 0.139  2 (0.7%)        16
+qwen2.5:0.5b  plain          273     2  yes                 0.194           0               0
+qwen2.5:0.5b  recall         273     2  yes                 0.154 to 0.165  26 (9.5%)       26
+qwen2.5:1.5b  plain          273     2  yes                 0.194           0               0
+qwen2.5:1.5b  recall         273     2  yes                 0.271 to 0.286  69 (25.3%)      73
+qwen2.5:7b    plain          273     2  yes                 0.645 to 0.652  7 (2.6%)        12
+qwen2.5:7b    recall         273     2  yes                 0.337 to 0.348  7 (2.6%)        24
+smollm2:1.7b  plain          273     2  yes                 0.147           0               0
+smollm2:1.7b  recall         273     2  yes                 0.147           0               52
+
+another answer: the decisions that did not get the same answer in every run.
+another size: the decisions for which the replies did not give the same size in every run.
+asked the same way: the files name the same build of the model, the same wording, settings and server.
+9 of 16 gave every decision the same answer in every run.
+
+Where the runs differ, run by run:
+
+classifier    wording  from                               decision right  answers r/h/l  differs from the first on  date        processor
+gemma3:4b     plain    src/fedspeak_bench/results/recall  0.242                79/0/194                          -  2026-12-30  AMD EPYC 7763 64-Core Processor
+gemma3:4b     plain    repeats/52689332008                0.249                87/0/186                          8  2026-12-30  AMD EPYC 9V74 80-Core Processor
+gemma3:4b     recall   src/fedspeak_bench/results/recall  0.238                70/0/203                          -  2026-12-30  Intel(R) Xeon(R) 6973P-C
+gemma3:4b     recall   repeats/52689332008                0.234                70/0/203                          6  2026-12-30  AMD EPYC 7763 64-Core Processor
+llama3.2:3b   recall   src/fedspeak_bench/results/recall  0.136                 0/0/260                          -  2026-12-30  Intel(R) Xeon(R) 6975P-C
+llama3.2:3b   recall   repeats/52689332008                0.139                 0/0/260                          2  2026-12-30  AMD EPYC 9V74 80-Core Processor
+qwen2.5:0.5b  recall   src/fedspeak_bench/results/recall  0.165                22/0/251                          -  2026-12-30  AMD EPYC 9V74 80-Core Processor
+qwen2.5:0.5b  recall   repeats/52689332008                0.154                12/0/261                         26  2026-12-30  AMD EPYC 7763 64-Core Processor
+qwen2.5:1.5b  recall   src/fedspeak_bench/results/recall  0.286                194/79/0                          -  2026-12-30  Intel(R) Xeon(R) 6975P-C
+qwen2.5:1.5b  recall   repeats/52689332008                0.271                209/64/0                         69  2026-12-30  AMD EPYC 9V74 80-Core Processor
+qwen2.5:7b    plain    src/fedspeak_bench/results/recall  0.645               59/200/14                          -  2026-12-30  AMD EPYC 7763 64-Core Processor
+qwen2.5:7b    plain    repeats/52689332008                0.652               59/199/15                          7  2026-12-30  AMD EPYC 9V74 80-Core Processor
+qwen2.5:7b    recall   src/fedspeak_bench/results/recall  0.337               216/36/21                          -  2026-12-30  AMD EPYC 9V45 96-Core Processor
+qwen2.5:7b    recall   repeats/52689332008                0.348               215/35/23                          7  2026-12-30  AMD EPYC 7763 64-Core Processor
+```
+
+Nine of the sixteen gave every decision the same answer both times; they are the ones that say one word to everything, or nearly. `qwen2.5:1.5b` in `recall` changed 69 of its 273 answers, a quarter of them, and `qwen2.5:0.5b` in `recall` 26. The two largest models changed 6 to 8 answers in each question, which moves their share right by at most 0.011. As in the reading part, a line of these tables is one draw.
+
+**Where the cut-offs come from.** From each publisher's own model card, read on 29 and 30 December 2026, and from nowhere else. Google's card for Gemma 3 says, under Training Dataset: "The knowledge cutoff date for the training data was August 2024." ([ai.google.dev](https://ai.google.dev/gemma/docs/core/model_card_3)). Meta's card for Llama 3.2 (1B and 3B) says, under Training Data: "The pretraining data has a cutoff of December 2023." ([github.com/meta-llama](https://github.com/meta-llama/llama-models/blob/main/models/llama3_2/MODEL_CARD.md)). The Qwen team's [release post for Qwen2.5](https://qwenlm.github.io/blog/qwen2.5-llm/) states none, and its technical report was not read; the card of [SmolLM2-1.7B-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct) states none. For those two families the table says "not stated", and `--cutoff YEAR-MONTH` splits the answers of `recall` at a month of your choosing. A decision counts as before the cut-off when its meeting ended in that month or earlier. A stated cut-off is the publisher's statement about the training data, not something measured here.
+
+**How a reply is read.** The rule is written down in [`src/fedspeak_bench/answers.py`](src/fedspeak_bench/answers.py) and is part of the measurement. A decision is named by raise, hold or lower or by a word of the same family ("increased", "hiked"; "unchanged", "maintained", "kept", "no change"; "cut", "reduced", "decreased"): a model that writes "Increased by 25 basis points" has answered. The word that opens the reply decides, unless "or", "and" or a slash follows it; otherwise the first line, if its words name one decision; otherwise the whole reply; otherwise the reply is unreadable and counts as wrong. The size is the first number before "basis points" or "bp", else a number of percentage points, else "quarter", "half" or "three-quarters" of a point, else the number after the decision's word, as in "raise 25". Negation is not understood. Each results file keeps the first eight different replies as they came and the first five that could not be read, so that the rule can be checked against them.
+
 
 ## Why a second part on remembering
 
-A language model that has read the news up to its training cut-off may know what happened next. Asked to "forecast" from a 2019 text, it can answer from memory. The second part of this benchmark will measure how much of the FOMC's record a model recalls from the date alone, year by year, against its stated cut-off. The papers it builds on, each read before being cited here:
+A language model that has read the news up to its training cut-off may know what happened next. Asked to "forecast" from a 2019 text, it can answer from memory. The second part of this benchmark measures how much of the FOMC's record a model recalls from the date alone, year by year, against its stated cut-off. The papers it builds on, each read before being cited here:
 
 - **Glasserman and Lin (2023)** study trading signals that GPT-3.5 draws from news headlines. They name two problems in backtests that overlap the model's training period: a look-ahead bias, because the model may know the returns that followed, and a distraction effect from what it knows about the company. With company names replaced by a placeholder, the headlines do better in their in-sample period (January 2015 to September 2021); after the model's training data ends, look-ahead bias is no longer a concern.
 - **Sarkar and Vafa (2024)** show the bias directly. Given earnings calls from September to November 2019 and asked for the risks of 2020, Llama 2 mentions "COVID-19" in 6.8% of its answers although it was told to use only earlier information (12.2% without that instruction). GPT-4 guesses the year of calls whose dates were removed and recovers many of the removed company names. Their conclusion is that prompting alone does not solve the problem. They recommend models trained only on text from before the period studied and, at the least, reporting results before and after the model's cut-off separately.
@@ -640,6 +848,9 @@ A language model that has read the news up to its training cut-off may know what
 - **The word list was not written for this.** It was made for policy statements and finds no phrase at all in 294 of the 496 test sentences (1,494 of all 2,480). It ignores negation ("does not expect to raise"), tense and who is speaking; cbdiff's README lists what it misreads.
 - **Decisions on the target, and nothing else.** The record of decisions holds the target for the federal funds rate: raise, hold or lower, and by how much. Asset purchases, forward guidance, the discount rate and changes to the statement are not in it, and a "hold" covers meetings that changed a great deal else (the meetings of 2009 to 2014 are 48 holds).
 - **A meeting is what the Board's pages call one.** A conference call or an unscheduled meeting is a decision only when the target moved, so the 28 conference calls and 3 unscheduled meetings since February 1994 that left it alone are not questions. The pages list two meetings on 15 and 16 September 2003, and both are holds here. The decision of 16 December 2008 is listed as "75-100" basis points, from 1.00 to a range of 0 to 0.25, and is kept that way.
+- **Recall is asked one way.** A model is asked for the decision of a named meeting. A model can fail that and still know a great deal about the period: which way rates were moving, what else happened. So a low count here does not clear a model of look-ahead bias; a high one would convict it. The papers cited above test recall in other ways (index levels, macroeconomic figures, events) and on much larger models.
+- **Two questions, one run each for the table.** The two questions differ in framing and in the order of the three words. Most of these models give the same word to nearly every meeting, and which word depends on the question, so the counts of a single question say more about the model's habit than about its memory. Every job was run twice and the answers were not always the same (see above).
+- **Well-known facts.** The FOMC's decisions are reported everywhere, so a model need not have read the Federal Reserve's pages to know them, and nothing here says where a right answer was learnt.
 - **No link to markets.** A score here says how often a classifier agrees with human labels. It says nothing about returns, and nothing here is a trading signal.
 
 ## Data sources and licences
@@ -652,7 +863,7 @@ A language model that has read the news up to its training cut-off may know what
 - **The FOMC's decisions**: pages of the [Board of Governors of the Federal Reserve System](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) (the table of changes of the target and its archive, the FOMC calendar, the historical materials of each year). The Board's [disclaimer](https://www.federalreserve.gov/disclaimer.htm) says that information on its website is in the public domain and may be copied, and asks to be cited as the source. The table built from them is in the package, and 34 recorded pages are in `tests/fixtures`.
 - **Sample sentences** (`src/fedspeak_bench/sample.csv`, `examples/my-sentences.csv`): written for this repository, MIT like the code.
 
-The code sends nothing anywhere but to your own machine. Its only uses of the network are the download of those five files, from huggingface.co and raw.githubusercontent.com, and, only with `decisions --rebuild`, of the Federal Reserve's pages; `read` sends the sentences to the Ollama server on the same machine, and refuses any other address.
+The code sends nothing anywhere but to your own machine. Its only uses of the network are the download of those five files, from huggingface.co and raw.githubusercontent.com, and, only with `decisions --rebuild`, of the Federal Reserve's pages; `read` sends the sentences, and `recall` its questions, to the Ollama server on the same machine, and both refuse any other address.
 
 ## References
 
@@ -671,11 +882,11 @@ $ pip install -e ".[dev]"
 $ pytest
 ```
 
-The tests need no network and no model: `read` is tested against a stand-in server on 127.0.0.1 that sends answers recorded from a real Ollama. CI runs the tests, and the commands of this page that work offline, on Linux (Python 3.10 and 3.12) and Windows at every push. The commands that download the dataset are run by the `Live data` workflow, started by hand; it also lists what the dataset's two homes hold, so that a change there is seen, and scores every results file of the package again from its answers.
+The tests need no network and no model: `read` and `recall` are tested against a stand-in server on 127.0.0.1 that sends answers recorded from a real Ollama. CI runs the tests, and the commands of this page that work offline, on Linux (Python 3.10 and 3.12) and Windows at every push. The commands that download the dataset are run by the `Live data` workflow, started by hand; it also lists what the dataset's two homes hold, so that a change there is seen, and scores every results file of the package again from its answers.
 
 The FOMC's decisions are tested on pages of federalreserve.gov recorded byte for byte by the `Record pages` workflow, which prints each page with its SHA-256 and commits nothing; `tests/fixtures/README.md` says which pages and when. The `Live data` workflow reads the same pages from the site and fails when they no longer give the table of the package, which is how the next meeting will show up.
 
-The `Models` workflow, also started by hand, is what runs the models: one job for each model and wording, on a Linux runner. It commits nothing. Each job prints its results file after a line with the file's SHA-256, and the file is copied from the job log into `src/fedspeak_bench/results/` and checked against that line. The jobs' logs are public, so they print answers and scores and never a sentence or a reply.
+The `Models` workflow, also started by hand, is what runs the models: one job for each model and wording, on a Linux runner, for either task (`read` the sentences, or `recall` the decisions). It commits nothing. Each job prints its results file after a line with the file's SHA-256, and the file is copied from the job log into `src/fedspeak_bench/results/` and checked against that line. The jobs' logs are public, so they print answers and scores and never a sentence of the dataset or a reply to one.
 
 ## Licence
 

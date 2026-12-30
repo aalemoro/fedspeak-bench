@@ -25,9 +25,13 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 ## Remembering
 
 - [x] What the FOMC decided at each meeting, read from the Federal Reserve's own pages (raise, hold or lower, and by how much), with tests on recorded pages: 273 decisions from February 1994 to December 2026, and `decisions --rebuild` to check the table against the pages again
-- [ ] The question put to a model with a date and no text, in at least two wordings; answers read by a documented rule
-- [ ] Share of right answers by year, set against the training cut-off the model's publisher states, with intervals
-- [ ] The look-ahead problem explained from the papers this builds on, each read before being cited
+- [x] The question put to a model with the days of a meeting and no text, in two wordings (`recall`); the reply read as a decision and a size by a documented rule, with tests on replies written by hand
+- [x] Right answers by year and on either side of the training cut-off the model's publisher states, with intervals, beside two answers that need no model (`recalled`): eight small local models, none of which knows the record meeting by meeting
+- [x] Every model asked twice, and `compare` reading the files of this part too
+- [x] The look-ahead problem explained from the papers this builds on, each read before being cited
+- [ ] A third question that keeps the framing of one and the order of words of the other, to tell the two apart
+- [ ] The direction of the changes as a figure of its own: of the 93 meetings at which the target moved, how many a model puts on the right side
+- [ ] Larger models: the papers that find recall worked with models far larger than these (a hosted model needs a key as a repository secret)
 
 ## Results and reach
 
