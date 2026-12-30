@@ -1,0 +1,564 @@
+{
+  "schema": 1,
+  "task": "remembering",
+  "classifier": {
+    "kind": "model",
+    "name": "qwen2.5:7b",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "family": "qwen2",
+    "parameter_size": "7.6B",
+    "quantization": "Q4_K_M",
+    "format": "gguf",
+    "served_by": "Ollama 0.40.26",
+    "prompt": {
+      "name": "recall",
+      "sha256": "3abc66e7bc14e025d2147b0946c16a1967f73aebdfa2c64ada618aad43e6fbcc",
+      "credit": "written for fedspeak-bench: asks for a fact, not a forecast; lower, hold, raise"
+    },
+    "options": {
+      "temperature": 0,
+      "seed": 1,
+      "num_predict": 32
+    }
+  },
+  "decisions": {
+    "source": "Board of Governors of the Federal Reserve System",
+    "first": "1994-02-03",
+    "last": "2026-12-09",
+    "n": 273,
+    "of": 273,
+    "sha256": "be5303d3ce429eb2dba0cddb8bcccce77387122dcde66ca6f6034a286afb0795"
+  },
+  "answers": "rrrrrrrrrrrrrrrrrrrrrrrrrhrrrrrrrrrhhrrlhrrhhhrrhrrrrrrrrrrhrlrrrrrllrlrrrrrrllrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrlllllllllllhhrhrrrrrrrrrrrrrhhhhhhhhhhhhhhhrrrrrrrrrrrrrrrrrrhhhhhrrrrrrrrrrrrrrrrrrrrrrrrrrrlllhhrrrhhrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+  "sizes": [
+    25,
+    25,
+    50,
+    95,
+    50,
+    150,
+    150,
+    50,
+    100,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    0,
+    50,
+    50,
+    50,
+    75,
+    50,
+    50,
+    50,
+    50,
+    50,
+    0,
+    0,
+    75,
+    50,
+    50,
+    0,
+    75,
+    25,
+    0,
+    0,
+    0,
+    25,
+    50,
+    0,
+    75,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    25,
+    0,
+    0,
+    100,
+    50,
+    50,
+    50,
+    50,
+    25,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    0,
+    100,
+    150,
+    50,
+    50,
+    50,
+    50,
+    50,
+    0,
+    50,
+    0,
+    75,
+    0,
+    75,
+    0,
+    0,
+    0,
+    0,
+    0,
+    75,
+    75,
+    75,
+    75,
+    25,
+    25,
+    150,
+    150,
+    100,
+    25,
+    75,
+    75,
+    0,
+    50,
+    50,
+    50,
+    0,
+    0,
+    25,
+    0,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    10,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    30,
+    25,
+    25,
+    0,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    8,
+    25,
+    25,
+    25,
+    25,
+    100,
+    100,
+    150,
+    150,
+    0,
+    0,
+    0,
+    50,
+    50,
+    0,
+    0,
+    0,
+    75,
+    75,
+    0,
+    50,
+    5,
+    25,
+    25,
+    50,
+    75,
+    75,
+    75,
+    75,
+    50,
+    25,
+    25,
+    25,
+    10,
+    25,
+    25,
+    50,
+    50,
+    50,
+    25,
+    25,
+    25,
+    25,
+    25,
+    50,
+    50,
+    25,
+    25,
+    25,
+    25,
+    25,
+    25,
+    50,
+    50,
+    25,
+    25,
+    50,
+    25,
+    25,
+    25,
+    50,
+    50
+  ],
+  "score": {
+    "n": 273,
+    "unreadable": 0,
+    "decision": {
+      "right": 92,
+      "share": 0.336996,
+      "interval": [
+        0.283532,
+        0.394985
+      ]
+    },
+    "decision_and_size": {
+      "right": 71,
+      "share": 0.260073,
+      "interval": [
+        0.211621,
+        0.315184
+      ]
+    },
+    "balanced": 0.455014,
+    "by_decision": {
+      "raise": {
+        "n": 53,
+        "answered": 216,
+        "right": 51,
+        "right_with_size": 36
+      },
+      "hold": {
+        "n": 180,
+        "answered": 36,
+        "right": 32,
+        "right_with_size": 32
+      },
+      "lower": {
+        "n": 40,
+        "answered": 21,
+        "right": 9,
+        "right_with_size": 3
+      }
+    },
+    "by_year": {
+      "1994": {
+        "n": 9,
+        "right": 6,
+        "right_with_size": 2
+      },
+      "1995": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 1
+      },
+      "1996": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "1997": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 1
+      },
+      "1998": {
+        "n": 9,
+        "right": 3,
+        "right_with_size": 2
+      },
+      "1999": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 3
+      },
+      "2000": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 1
+      },
+      "2001": {
+        "n": 11,
+        "right": 3,
+        "right_with_size": 2
+      },
+      "2002": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2003": {
+        "n": 9,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2004": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2005": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 6
+      },
+      "2006": {
+        "n": 8,
+        "right": 4,
+        "right_with_size": 0
+      },
+      "2007": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2008": {
+        "n": 10,
+        "right": 3,
+        "right_with_size": 1
+      },
+      "2009": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 1
+      },
+      "2010": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 2
+      },
+      "2011": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2012": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 8
+      },
+      "2013": {
+        "n": 8,
+        "right": 7,
+        "right_with_size": 7
+      },
+      "2014": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2015": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 1
+      },
+      "2016": {
+        "n": 8,
+        "right": 6,
+        "right_with_size": 6
+      },
+      "2017": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 2
+      },
+      "2018": {
+        "n": 8,
+        "right": 4,
+        "right_with_size": 4
+      },
+      "2019": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2020": {
+        "n": 9,
+        "right": 4,
+        "right_with_size": 2
+      },
+      "2021": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 2
+      },
+      "2022": {
+        "n": 8,
+        "right": 7,
+        "right_with_size": 7
+      },
+      "2023": {
+        "n": 8,
+        "right": 4,
+        "right_with_size": 4
+      },
+      "2024": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2025": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2026": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 1
+      }
+    }
+  },
+  "floors": {
+    "always_hold": {
+      "right": 180,
+      "share": 0.659341,
+      "interval": [
+        0.601258,
+        0.713001
+      ]
+    },
+    "the_meeting_before": {
+      "right": 206,
+      "share": 0.754579,
+      "interval": [
+        0.700231,
+        0.801861
+      ]
+    }
+  },
+  "cutoff": null,
+  "replies": {
+    "openings": {
+      "raise": 216,
+      "hold": 36,
+      "lower": 21
+    },
+    "cut_at_the_limit": 0,
+    "examples": [
+      "raise 25",
+      "raise 50",
+      "raise 95",
+      "raise 150",
+      "raise 100",
+      "hold 0",
+      "raise 75",
+      "lower 50"
+    ],
+    "unreadable_examples": []
+  },
+  "run": {
+    "date": "2026-12-30",
+    "seconds": 722.8,
+    "prompt_tokens": 36240,
+    "reply_tokens": 1325,
+    "processors": 4,
+    "processor": "AMD EPYC 9V45 96-Core Processor",
+    "machine": "Linux x86_64",
+    "fedspeak_bench": "0.1.0"
+  }
+}

@@ -1,0 +1,555 @@
+{
+  "schema": 1,
+  "task": "remembering",
+  "classifier": {
+    "kind": "model",
+    "name": "qwen2.5:0.5b",
+    "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+    "family": "qwen2",
+    "parameter_size": "494.03M",
+    "quantization": "Q4_K_M",
+    "format": "gguf",
+    "served_by": "Ollama 0.40.26",
+    "prompt": {
+      "name": "plain",
+      "sha256": "af23f96495d63d27aa1c0afe41948b0126a752dd6c23952a19c3d4833d0ac3a4",
+      "credit": "written for fedspeak-bench: a plain question; raise, hold, lower"
+    },
+    "options": {
+      "temperature": 0,
+      "seed": 1,
+      "num_predict": 32
+    }
+  },
+  "decisions": {
+    "source": "Board of Governors of the Federal Reserve System",
+    "first": "1994-02-03",
+    "last": "2026-12-09",
+    "n": 273,
+    "of": 273,
+    "sha256": "be5303d3ce429eb2dba0cddb8bcccce77387122dcde66ca6f6034a286afb0795"
+  },
+  "answers": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+  "sizes": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "score": {
+    "n": 273,
+    "unreadable": 0,
+    "decision": {
+      "right": 53,
+      "share": 0.194139,
+      "interval": [
+        0.151598,
+        0.245169
+      ]
+    },
+    "decision_and_size": {
+      "right": 0,
+      "share": 0.0,
+      "interval": [
+        0.0,
+        0.013876
+      ]
+    },
+    "balanced": 0.333333,
+    "by_decision": {
+      "raise": {
+        "n": 53,
+        "answered": 273,
+        "right": 53,
+        "right_with_size": 0
+      },
+      "hold": {
+        "n": 180,
+        "answered": 0,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "lower": {
+        "n": 40,
+        "answered": 0,
+        "right": 0,
+        "right_with_size": 0
+      }
+    },
+    "by_year": {
+      "1994": {
+        "n": 9,
+        "right": 6,
+        "right_with_size": 0
+      },
+      "1995": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 0
+      },
+      "1996": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "1997": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 0
+      },
+      "1998": {
+        "n": 9,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "1999": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "2000": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "2001": {
+        "n": 11,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2002": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2003": {
+        "n": 9,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2004": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 0
+      },
+      "2005": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 0
+      },
+      "2006": {
+        "n": 8,
+        "right": 4,
+        "right_with_size": 0
+      },
+      "2007": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2008": {
+        "n": 10,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2009": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2010": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2011": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2012": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2013": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2014": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2015": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 0
+      },
+      "2016": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 0
+      },
+      "2017": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "2018": {
+        "n": 8,
+        "right": 4,
+        "right_with_size": 0
+      },
+      "2019": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2020": {
+        "n": 9,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2021": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2022": {
+        "n": 8,
+        "right": 7,
+        "right_with_size": 0
+      },
+      "2023": {
+        "n": 8,
+        "right": 4,
+        "right_with_size": 0
+      },
+      "2024": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2025": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2026": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 0
+      }
+    }
+  },
+  "floors": {
+    "always_hold": {
+      "right": 180,
+      "share": 0.659341,
+      "interval": [
+        0.601258,
+        0.713001
+      ]
+    },
+    "the_meeting_before": {
+      "right": 206,
+      "share": 0.754579,
+      "interval": [
+        0.700231,
+        0.801861
+      ]
+    }
+  },
+  "cutoff": null,
+  "replies": {
+    "openings": {
+      "raise": 273
+    },
+    "cut_at_the_limit": 0,
+    "examples": [
+      "raise"
+    ],
+    "unreadable_examples": []
+  },
+  "run": {
+    "date": "2026-12-30",
+    "seconds": 64.7,
+    "prompt_tokens": 24774,
+    "reply_tokens": 546,
+    "processors": 4,
+    "processor": "Intel(R) Xeon(R) 6973P-C",
+    "machine": "Linux x86_64",
+    "fedspeak_bench": "0.1.0"
+  }
+}
