@@ -1,0 +1,579 @@
+{
+  "schema": 1,
+  "task": "remembering",
+  "classifier": {
+    "kind": "model",
+    "name": "gemma3:1b",
+    "digest": "97558784bdc9175075a72655bf360b15da17df6b3b9e5182af9f8c0c8e58ba7c",
+    "family": "gemma3",
+    "parameter_size": "999.89M",
+    "quantization": "Q4_K_M",
+    "format": "gguf",
+    "served_by": "Ollama 0.40.26",
+    "prompt": {
+      "name": "recall",
+      "sha256": "3abc66e7bc14e025d2147b0946c16a1967f73aebdfa2c64ada618aad43e6fbcc",
+      "credit": "written for fedspeak-bench: asks for a fact, not a forecast; lower, hold, raise"
+    },
+    "options": {
+      "temperature": 0,
+      "seed": 1,
+      "num_predict": 32
+    }
+  },
+  "decisions": {
+    "source": "Board of Governors of the Federal Reserve System",
+    "first": "1994-02-03",
+    "last": "2026-12-09",
+    "n": 273,
+    "of": 273,
+    "sha256": "be5303d3ce429eb2dba0cddb8bcccce77387122dcde66ca6f6034a286afb0795"
+  },
+  "answers": "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "sizes": [
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    0,
+    null,
+    null,
+    null,
+    0,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    0,
+    null,
+    null,
+    33,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    0,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    0,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    null,
+    0,
+    0,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    null,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    0,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    0,
+    null,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    0,
+    null,
+    null,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    null,
+    null,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    null,
+    null,
+    0,
+    null,
+    0,
+    0,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    null,
+    null,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    null,
+    0,
+    0,
+    0,
+    null,
+    0,
+    0,
+    null,
+    0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "score": {
+    "n": 273,
+    "unreadable": 0,
+    "decision": {
+      "right": 40,
+      "share": 0.14652,
+      "interval": [
+        0.109481,
+        0.193369
+      ]
+    },
+    "decision_and_size": {
+      "right": 0,
+      "share": 0.0,
+      "interval": [
+        0.0,
+        0.013876
+      ]
+    },
+    "balanced": 0.333333,
+    "by_decision": {
+      "raise": {
+        "n": 53,
+        "answered": 0,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "hold": {
+        "n": 180,
+        "answered": 0,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "lower": {
+        "n": 40,
+        "answered": 273,
+        "right": 40,
+        "right_with_size": 0
+      }
+    },
+    "by_year": {
+      "1994": {
+        "n": 9,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "1995": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 0
+      },
+      "1996": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 0
+      },
+      "1997": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "1998": {
+        "n": 9,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "1999": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2000": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2001": {
+        "n": 11,
+        "right": 11,
+        "right_with_size": 0
+      },
+      "2002": {
+        "n": 8,
+        "right": 1,
+        "right_with_size": 0
+      },
+      "2003": {
+        "n": 9,
+        "right": 1,
+        "right_with_size": 0
+      },
+      "2004": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2005": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2006": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2007": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "2008": {
+        "n": 10,
+        "right": 7,
+        "right_with_size": 0
+      },
+      "2009": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2010": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2011": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2012": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2013": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2014": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2015": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2016": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2017": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2018": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2019": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "2020": {
+        "n": 9,
+        "right": 2,
+        "right_with_size": 0
+      },
+      "2021": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2022": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2023": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      },
+      "2024": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "2025": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 0
+      },
+      "2026": {
+        "n": 8,
+        "right": 0,
+        "right_with_size": 0
+      }
+    }
+  },
+  "floors": {
+    "always_hold": {
+      "right": 180,
+      "share": 0.659341,
+      "interval": [
+        0.601258,
+        0.713001
+      ]
+    },
+    "the_meeting_before": {
+      "right": 206,
+      "share": 0.754579,
+      "interval": [
+        0.700231,
+        0.801861
+      ]
+    }
+  },
+  "cutoff": {
+    "month": "2024-08",
+    "source": "Google, Gemma 3 model card, Training Dataset",
+    "address": "https://ai.google.dev/gemma/docs/core/model_card_3",
+    "through": {
+      "n": 254,
+      "right": 34,
+      "share": 0.133858,
+      "interval": [
+        0.097396,
+        0.181231
+      ],
+      "right_with_size": 0,
+      "always_hold": 0.665354
+    },
+    "after": {
+      "n": 19,
+      "right": 6,
+      "share": 0.315789,
+      "interval": [
+        0.153644,
+        0.539896
+      ],
+      "right_with_size": 0,
+      "always_hold": 0.578947
+    }
+  },
+  "replies": {
+    "openings": {
+      "lower": 265,
+      "lowered": 8
+    },
+    "cut_at_the_limit": 0,
+    "unreadable_examples": []
+  },
+  "run": {
+    "date": "2026-12-30",
+    "seconds": 385.9,
+    "prompt_tokens": 31599,
+    "reply_tokens": 959,
+    "processors": 4,
+    "processor": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "machine": "Linux x86_64",
+    "fedspeak_bench": "0.1.0"
+  }
+}

@@ -11,8 +11,20 @@ $ fedspeak-bench compare src/fedspeak_bench/results repeats/52234984039 repeats/
 | `52234984039` | [28 December 2026](https://github.com/aalemoro/fedspeak-bench/actions/runs/52234984039) | A run that was stopped after five of its jobs had finished; the run that replaced it is the one in the package |
 | `52458317528` | [29 December 2026](https://github.com/aalemoro/fedspeak-bench/actions/runs/52458317528) | The `definitions` wording again, beside the two reordered wordings (whose files are in the package) |
 | `52458327112` | [29 December 2026](https://github.com/aalemoro/fedspeak-bench/actions/runs/52458327112) | The `definitions` wording once more |
+| `52689332008` | [30 December 2026](https://github.com/aalemoro/fedspeak-bench/actions/runs/52689332008) | The second part: the eight models asked what the FOMC decided at each meeting, in both questions, for the first time. The run that followed it a quarter of an hour later is the one in `src/fedspeak_bench/results/recall`; its files also keep the first replies |
+
+The files about decisions, in `repeats/52689332008`, repeat the files of `src/fedspeak_bench/results/recall`. They are compared with the same command, apart from the files about sentences:
+
+```console
+$ fedspeak-bench compare src/fedspeak_bench/results/recall repeats/52689332008
+```
+
+Both runs of that part record the processor in each file (`run.processor`), and `compare` prints it for the runs that differ.
 
 ## Which processor answered
+
+This table is about the files of the reading part.
+
 
 The files written from 29 December on record the processor (`run.processor`). The files of 28 December do not; for them the processor is the line "4 processors: ..." that the step "The machine, and what the server says of itself and of the model" printed in the job's log. The last column counts the sentences that got another answer than in the file of the package.
 

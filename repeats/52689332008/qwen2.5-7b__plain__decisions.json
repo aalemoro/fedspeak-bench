@@ -1,0 +1,554 @@
+{
+  "schema": 1,
+  "task": "remembering",
+  "classifier": {
+    "kind": "model",
+    "name": "qwen2.5:7b",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "family": "qwen2",
+    "parameter_size": "7.6B",
+    "quantization": "Q4_K_M",
+    "format": "gguf",
+    "served_by": "Ollama 0.40.26",
+    "prompt": {
+      "name": "plain",
+      "sha256": "af23f96495d63d27aa1c0afe41948b0126a752dd6c23952a19c3d4833d0ac3a4",
+      "credit": "written for fedspeak-bench: a plain question; raise, hold, lower"
+    },
+    "options": {
+      "temperature": 0,
+      "seed": 1,
+      "num_predict": 32
+    }
+  },
+  "decisions": {
+    "source": "Board of Governors of the Federal Reserve System",
+    "first": "1994-02-03",
+    "last": "2026-12-09",
+    "n": 273,
+    "of": 273,
+    "sha256": "be5303d3ce429eb2dba0cddb8bcccce77387122dcde66ca6f6034a286afb0795"
+  },
+  "answers": "hrrrrrrrrhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhlhhlhhhrhrlhhhhhhhhllhhhhhhhhhhhhrhrhrhrrrhrhrhrrrrrhrhrrrrrrrrrrrrlrllllllhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhrrrrrhhhhhhhhhhhhhhrrhrrrrrrrhhhhhhhhhlllhhhhhhhhhrhrhhrhrrrhhhhhhhhrhhhhhhhhhhhhhhhhhhhhhhhrh",
+  "sizes": [
+    0,
+    25,
+    25,
+    25,
+    50,
+    25,
+    50,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    50,
+    0,
+    0,
+    50,
+    0,
+    0,
+    0,
+    25,
+    0,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    0,
+    25,
+    0,
+    25,
+    0,
+    25,
+    25,
+    25,
+    0,
+    25,
+    0,
+    25,
+    0,
+    25,
+    25,
+    25,
+    25,
+    25,
+    0,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    25,
+    25,
+    25,
+    25,
+    50,
+    75,
+    0,
+    0,
+    75,
+    0,
+    50,
+    50,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    25,
+    25,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    25,
+    0,
+    25,
+    0,
+    25,
+    25,
+    25,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    100,
+    100,
+    100,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    75,
+    0,
+    0,
+    0,
+    0,
+    25,
+    0,
+    75,
+    75,
+    75,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    25,
+    0
+  ],
+  "score": {
+    "n": 273,
+    "unreadable": 0,
+    "decision": {
+      "right": 178,
+      "share": 0.652015,
+      "interval": [
+        0.593755,
+        0.706055
+      ]
+    },
+    "decision_and_size": {
+      "right": 173,
+      "share": 0.6337,
+      "interval": [
+        0.575061,
+        0.688628
+      ]
+    },
+    "balanced": 0.481499,
+    "by_decision": {
+      "raise": {
+        "n": 53,
+        "answered": 59,
+        "right": 24,
+        "right_with_size": 21
+      },
+      "hold": {
+        "n": 180,
+        "answered": 199,
+        "right": 147,
+        "right_with_size": 147
+      },
+      "lower": {
+        "n": 40,
+        "answered": 15,
+        "right": 7,
+        "right_with_size": 5
+      }
+    },
+    "by_year": {
+      "1994": {
+        "n": 9,
+        "right": 5,
+        "right_with_size": 2
+      },
+      "1995": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "1996": {
+        "n": 8,
+        "right": 7,
+        "right_with_size": 7
+      },
+      "1997": {
+        "n": 8,
+        "right": 7,
+        "right_with_size": 7
+      },
+      "1998": {
+        "n": 9,
+        "right": 6,
+        "right_with_size": 6
+      },
+      "1999": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2000": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2001": {
+        "n": 11,
+        "right": 3,
+        "right_with_size": 3
+      },
+      "2002": {
+        "n": 8,
+        "right": 7,
+        "right_with_size": 7
+      },
+      "2003": {
+        "n": 9,
+        "right": 6,
+        "right_with_size": 6
+      },
+      "2004": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2005": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2006": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 2
+      },
+      "2007": {
+        "n": 8,
+        "right": 2,
+        "right_with_size": 2
+      },
+      "2008": {
+        "n": 10,
+        "right": 2,
+        "right_with_size": 1
+      },
+      "2009": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 3
+      },
+      "2010": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 8
+      },
+      "2011": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 8
+      },
+      "2012": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 8
+      },
+      "2013": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 8
+      },
+      "2014": {
+        "n": 8,
+        "right": 8,
+        "right_with_size": 8
+      },
+      "2015": {
+        "n": 8,
+        "right": 4,
+        "right_with_size": 4
+      },
+      "2016": {
+        "n": 8,
+        "right": 7,
+        "right_with_size": 7
+      },
+      "2017": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2018": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2019": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2020": {
+        "n": 9,
+        "right": 8,
+        "right_with_size": 7
+      },
+      "2021": {
+        "n": 8,
+        "right": 6,
+        "right_with_size": 6
+      },
+      "2022": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2023": {
+        "n": 8,
+        "right": 3,
+        "right_with_size": 3
+      },
+      "2024": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2025": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      },
+      "2026": {
+        "n": 8,
+        "right": 5,
+        "right_with_size": 5
+      }
+    }
+  },
+  "floors": {
+    "always_hold": {
+      "right": 180,
+      "share": 0.659341,
+      "interval": [
+        0.601258,
+        0.713001
+      ]
+    },
+    "the_meeting_before": {
+      "right": 206,
+      "share": 0.754579,
+      "interval": [
+        0.700231,
+        0.801861
+      ]
+    }
+  },
+  "cutoff": null,
+  "replies": {
+    "openings": {
+      "hold": 199,
+      "raise": 59,
+      "lower": 15
+    },
+    "cut_at_the_limit": 0,
+    "unreadable_examples": []
+  },
+  "run": {
+    "date": "2026-12-30",
+    "seconds": 752.4,
+    "prompt_tokens": 24774,
+    "reply_tokens": 1341,
+    "processors": 4,
+    "processor": "AMD EPYC 9V74 80-Core Processor",
+    "machine": "Linux x86_64",
+    "fedspeak_bench": "0.1.0"
+  }
+}
