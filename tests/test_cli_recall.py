@@ -218,9 +218,9 @@ def test_the_size_is_counted_apart_from_the_decision_and_unreadable_replies_are_
         "As a language model I cannot recall this; it may have raised or lowered the target."
     ]
     assert all(size is None for code, size in zip(document["answers"], document["sizes"]) if code == "?")
-    # 2005: eight rises of 25 basis points. 1994: six rises, two of them of 25; three holds.
+    # 2005: eight rises of 25 basis points. 1994: six rises, three of them of 25 (February, March, April); three holds.
     assert score["by_year"]["2005"] == {"n": 8, "right": 8, "right_with_size": 8}
-    assert score["by_year"]["1994"] == {"n": 9, "right": 9, "right_with_size": 5}
+    assert score["by_year"]["1994"] == {"n": 9, "right": 9, "right_with_size": 6}
     assert score["by_year"]["2022"] == {"n": 8, "right": 0, "right_with_size": 0}
 
 
