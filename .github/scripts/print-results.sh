@@ -4,10 +4,14 @@
 # from its answers, then each file gzipped and in base64 between two marker
 # lines, after a line with its SHA-256 and size.
 #
-#   print-results.sh DIR
+#   print-results.sh DIR [read|recall]
 set -euo pipefail
 cd "$1"
-fedspeak-bench leaderboard --results . --recompute
+if [ "${2:-read}" = recall ]; then
+  fedspeak-bench recalled --results .
+else
+  fedspeak-bench leaderboard --results . --recompute
+fi
 for file in *.json; do
   echo "$(sha256sum < "$file" | cut -d' ' -f1)  $(wc -c < "$file") bytes  $file"
   echo "-----BEGIN $file-----"

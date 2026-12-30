@@ -1,27 +1,37 @@
 name: Models
 
 # Small open models answer on the runner's own CPU, through Ollama: one job
-# for each model and wording, one request for each test sentence. Started by
+# for each model and wording, one request for each test sentence (task
+# "read") or for each decision of the FOMC (task "recall"). Started by
 # hand. Nothing is committed: each job prints its results file after a line
 # with the file's SHA-256, between two marker lines, and the file is copied
 # into src/fedspeak_bench/results by hand.
 #
 # The log of these jobs is public and the sentences are CC BY-NC 4.0. The
 # steps print a model's answers and scores, never a sentence and never a
-# reply (a reply may quote the sentence).
+# reply to a sentence (a reply may quote it).
 on:
   workflow_dispatch:
     inputs:
+      task:
+        description: "read: label the test sentences. recall: say what the FOMC decided at each meeting"
+        type: choice
+        options: [read, recall]
+        default: read
       models:
         description: "Models of the Ollama library, separated by spaces"
         type: string
         default: "qwen2.5:0.5b qwen2.5:1.5b gemma3:1b llama3.2:1b llama3.2:3b smollm2:1.7b"
       prompts:
-        description: "Wordings, separated by spaces"
+        description: "Task read: wordings, separated by spaces"
         type: string
         default: "paper definitions"
+      questions:
+        description: "Task recall: questions, separated by spaces"
+        type: string
+        default: "plain recall"
       limit:
-        description: "Only the first N test sentences (empty: all 496)"
+        description: "Only the first N sentences or decisions (empty: all)"
         type: string
         default: ""
 
@@ -38,7 +48,7 @@ jobs:
       - id: lists
         env:
           MODELS: ${{ inputs.models }}
-          PROMPTS: ${{ inputs.prompts }}
+          PROMPTS: ${{ inputs.task == 'recall' && inputs.questions || inputs.prompts }}
         run: |
           list() { jq --null-input --compact-output --arg words "$1" '$words | split(" ") | map(select(. != ""))'; }
           echo "models=$(list "$MODELS")" >> "$GITHUB_OUTPUT"
@@ -46,6 +56,7 @@ jobs:
 
   baselines:
     name: The two baselines
+    if: inputs.task != 'recall'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -88,6 +99,7 @@ jobs:
       # Only the two files of sentences: read downloads them on first use,
       # and this way a download that fails is seen before a model is pulled.
       - name: Download the sentences
+        if: inputs.task != 'recall'
         run: fedspeak-bench baselines > /dev/null
       - name: Install Ollama
         run: curl -fsSL https://ollama.com/install.sh | sh
@@ -117,6 +129,10 @@ jobs:
             echo "-----END $path.json-----"
           done
       - name: Ask the model for every sentence
+        if: inputs.task != 'recall'
         run: fedspeak-bench read --model "$MODEL" --prompt "$PROMPT" ${LIMIT:+--limit "$LIMIT"} --save "$RUNNER_TEMP/results"
+      - name: Ask the model what was decided at every meeting
+        if: inputs.task == 'recall'
+        run: fedspeak-bench recall --model "$MODEL" --question "$PROMPT" ${LIMIT:+--limit "$LIMIT"} --by-year --save "$RUNNER_TEMP/results"
       - name: The results file
-        run: .github/scripts/print-results.sh "$RUNNER_TEMP/results"
+        run: .github/scripts/print-results.sh "$RUNNER_TEMP/results" "${{ inputs.task }}"
