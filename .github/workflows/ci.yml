@@ -86,6 +86,16 @@ jobs:
           fedspeak-bench baselines --sample --save "$RUNNER_TEMP/again"
           fedspeak-bench compare "$RUNNER_TEMP/results" "$RUNNER_TEMP/again"
           fedspeak-bench compare "$RUNNER_TEMP/results" "$RUNNER_TEMP/again" --json
+      # The page of results: written twice, checked as a whole document that
+      # loads nothing, and the same bytes both times. The check prints the
+      # start of its SHA-256, which is the same on every system.
+      - name: The page of results
+        run: |
+          fedspeak-bench site --help
+          fedspeak-bench site site
+          python .github/scripts/check_page.py site
+          fedspeak-bench site "$RUNNER_TEMP/site-again"
+          cmp site/index.html "$RUNNER_TEMP/site-again/index.html"
       - name: Without an Ollama server, read says what to do
         run: |
           status=0
@@ -124,3 +134,5 @@ jobs:
           # And the questions about the decisions, with what the models answered.
           python -c "from fedspeak_bench import remembering; print(*(remembering.load(name).sha256 for name in remembering.NAMES))"
           fedspeak-bench recalled
+          # And the styles of the page.
+          fedspeak-bench site site
