@@ -27,6 +27,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# The server of `fedspeak-bench mcp`. The SDK itself needs Python 3.11 or later.
+mcp = ["mcp>=2,<3; python_version >= '3.11'"]
 
 [project.scripts]
 fedspeak-bench = "fedspeak_bench.cli:main"

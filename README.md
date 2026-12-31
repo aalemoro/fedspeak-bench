@@ -98,7 +98,7 @@ Python 3.10 or later, and `git` (pip uses it to fetch the two packages).
 $ pip install git+https://github.com/aalemoro/fedspeak-bench.git
 ```
 
-This also installs [cbdiff](https://github.com/aalemoro/central-bank-diff), whose word list is one of the baselines, from GitHub at a fixed commit. There are no other dependencies: the rest is the standard library.
+This also installs [cbdiff](https://github.com/aalemoro/central-bank-diff), whose word list is one of the baselines, from GitHub at a fixed commit. There are no other dependencies: the rest is the standard library. The one extra, `fedspeak-bench[mcp]`, adds the Model Context Protocol SDK for `fedspeak-bench mcp`.
 
 ## Quick start
 
@@ -439,6 +439,7 @@ What to keep in mind:
 | `fedspeak-bench recall` | Asks a model held by an Ollama server on this machine what the FOMC decided at each meeting of that table, giving it the day and no text, and counts the right answers beside two answers that need no model. |
 | `fedspeak-bench recalled` | Prints the recorded answers about the decisions: how many each model got right, and how many before and after the training cut-off its publisher states. Without options these are the files that ship with the package: no network and no model needed. |
 | `fedspeak-bench site` | Writes the recorded results as one page, `index.html`, into the folder it is given, with the JSON documents the page is drawn from beside it. No network and no model needed. |
+| `fedspeak-bench mcp` | Serves four read-only tools to an AI agent over stdio (Model Context Protocol). Needs the extra `fedspeak-bench[mcp]` and Python 3.11 or later. |
 | `fedspeak-bench --version` | Prints the version. |
 
 Which sentences, for `baselines` and `read`:
@@ -489,7 +490,7 @@ Options of `recall` (it also takes `--host`, `--model-seed` and `--save DIR`, as
 | `--by-year` | Add the right answers of each year. For `recalled`: print them instead of the table, a column for each file. |
 | `--max-tokens N` | Longest reply, in tokens. Default: 32. |
 
-`recalled` takes `--results DIR`, as `leaderboard` does, and `--by-year`. `site` takes the folder to write into, which it makes if it is not there, and no options.
+`recalled` takes `--results DIR`, as `leaderboard` does, and `--by-year`. `site` takes the folder to write into, which it makes if it is not there, and no options. `mcp` takes none either.
 
 Scores and output, for `baselines`, `published` and `read`:
 

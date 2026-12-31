@@ -111,8 +111,19 @@ jobs:
           status=0
           fedspeak-bench baselines --offline --cache-dir "$RUNNER_TEMP/empty-cache" || status=$?
           test "$status" -eq 1
+      # With the extra for the MCP server. Its SDK needs Python 3.11, so on
+      # 3.10 the extra installs nothing and the tests of the server are skipped.
       - name: Development install
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,mcp]"
+      - name: The MCP server, started by its command and asked by the SDK's client
+        if: matrix.python-version != '3.10'
+        run: python .github/scripts/ask_mcp.py fedspeak-bench mcp
+      - name: Without the SDK, mcp says what to install
+        if: matrix.python-version == '3.10'
+        run: |
+          status=0
+          fedspeak-bench mcp || status=$?
+          test "$status" -eq 1
       - name: Tests
         run: pytest
       # The one-line install of the README, in an environment of its own. It

@@ -329,7 +329,37 @@ def _parser() -> argparse.ArgumentParser:
     )
     pages.add_argument("directory", type=Path, metavar="DIR", help="the folder to write into; made if it is not there")
     pages.set_defaults(run=_site)
+
+    serve = commands.add_parser(
+        "mcp",
+        help="serve the read-only operations to an AI agent over stdio (Model Context Protocol)",
+        description=(
+            "Start a Model Context Protocol server on standard input and output, for a coding agent or a chat "
+            "client to start and talk to. It offers four read-only tools on the results that ship with the "
+            "package: leaderboard, recalled, decisions and classify (the word-list baseline on one sentence). "
+            "No network, no model, nothing written. Needs the extra: "
+            f'pip install "{_MCP_EXTRA}" (the SDK needs Python 3.11 or later).'
+        ),
+    )
+    serve.set_defaults(run=_mcp)
     return parser
+
+
+_MCP_EXTRA = "fedspeak-bench[mcp] @ git+https://github.com/aalemoro/fedspeak-bench.git"
+
+
+def _mcp(args: argparse.Namespace) -> str:
+    from . import mcp_server
+
+    try:
+        server = mcp_server.build()
+    except ImportError:
+        raise DataError(
+            "the MCP server needs the Model Context Protocol SDK, which is an extra of this package and needs "
+            f'Python 3.11 or later: pip install "{_MCP_EXTRA}"'
+        ) from None
+    server.run()  # over stdio, until the client closes the stream
+    return ""
 
 
 def _add_sentence_options(parser: argparse.ArgumentParser) -> None:
