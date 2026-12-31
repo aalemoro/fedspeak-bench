@@ -35,19 +35,18 @@ Each figure is a file of the package's results folder; `fedspeak-bench leaderboa
 
 No model is told apart from the word list on the side of doing better, and the word list is a list of phrases with no model behind it. Two figures of thirty-two are above it, by 0.007 and 0.006: `gemma3:4b` in one wording and `qwen2.5:7b` in another, each with an interval for the difference that runs from about -0.05 to +0.06. In other wordings the same two models are 0.13 below it. That is the second thing the table shows: **a model's score is as much the wording's as the model's.** `qwen2.5:1.5b` scores 0.338, 0.449 and 0.227 on three wordings that differ only in the order of the labels. And asked again in the very same way, a model can answer otherwise: on another processor, one model gave another label to 40 of the 496 sentences. [Local models](#local-models) has what was run and how, [The order of the labels](#the-order-of-the-labels) and [Asked again](#asked-again) the two findings.
 
-The remembering part has its first piece: what the FOMC decided at each of 273 meetings since February 1994, read from the Federal Reserve's own pages ([Remembering: the decisions](#remembering-the-decisions)). No model has been asked about them yet.
-
 Each figure is a small file with the model's answers, which anyone with the dataset can score again. This split is the word list's best of the paper's three, and the paper's figure for zero-shot ChatGPT is recomputed from its authors' files (0.5868, as published) under [Beside the published figures](#beside-the-published-figures).
 
 ## Try it
 
-One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard --by-wording` prints the table above from the results files that ship with the package (`leaderboard` lists every file with its intervals and answers), `decisions` prints the FOMC's record, `recalled` what the models answered about it, and `baselines --sample` scores 24 sentences that ship with the package.
+One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard --by-wording` prints the table above from the results files that ship with the package (`leaderboard` lists every file with its intervals and answers), `decisions` prints the FOMC's record, `recalled` what the models answered about it, `site site` writes them all as a page into a folder `site`, and `baselines --sample` scores 24 sentences that ship with the package.
 
 ```console
 $ pip install git+https://github.com/aalemoro/fedspeak-bench.git
 $ fedspeak-bench leaderboard --by-wording
 $ fedspeak-bench decisions --year 2022
 $ fedspeak-bench recalled
+$ fedspeak-bench site site
 ```
 
 <!-- checked: offline -->
@@ -79,6 +78,7 @@ Started on 27 December 2026 and under construction. What exists today:
 - `compare`, which counts the sentences on which runs of the same model, asked the same way, gave another answer;
 - for the remembering part, the right answers: what the FOMC decided at each of 273 meetings and calls from February 1994 to December 2026, read from the Federal Reserve's own pages (`decisions`);
 - `recall`, which asks a local model what was decided at each of them, giving the days and no text, in one of two questions; the rule that reads its reply as a decision and a size; and the answers of the same eight models, counted beside two answers that need no model and on either side of the training cut-off that the model's publisher states (`recalled`);
+- `site`, which writes all of it as one page with two charts and four tables, and the JSON documents the page is drawn from;
 - text and JSON output, tests, CI on Linux and Windows.
 
 The models run so far are small ones, on a CPU. No hosted model has been run by this project, and the papers that find language models recalling the past worked with much larger ones. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
@@ -168,6 +168,28 @@ Word list: more hawkish than dovish phrases, or the reverse; level or none is ne
 ```
 
 The outputs on this page that come from the dataset were printed by the `Live data` workflow on 27 December 2026. That workflow runs the commands as written and fails when what they print differs from this page.
+
+## The page
+
+<!-- checked: offline -->
+```console
+$ fedspeak-bench site site
+wrote site/index.html
+wrote site/leaderboard.json
+wrote site/by-wording.json
+wrote site/recalled.json
+wrote site/decisions.json
+```
+
+`index.html` is the results as a page, drawn from the files that ship with the package: no network, no model and no dataset. Open it in a browser.
+
+**What is on it.** First the decisions. A line for the target for the federal funds rate, then one column for each of the 273 decisions since February 1994 and one row for each set of answers: what the Committee decided, the two answers that need no model, and each model in each of the two questions. The colour of a mark is the answer (raise, hold or lower), a tall mark is a right answer and a short one a wrong one, a dot is a reply that could not be read, and a thin vertical line marks the end of the training data where the model's publisher states one. Read across a row and the model's habit shows: one colour from end to end is one word given to every meeting. Read down a column and a meeting is set against its answers. Under the chart are the table of `recalled` and, folded, the counts before and after each stated cut-off.
+
+Then the sentences: for each model a line from its lowest to its highest weighted F1 over the wordings, an open dot for the paper's wording and a filled one for each order of the labels, a tick at the mean, and a dotted line with a band for the score and the 95% interval of each classifier that needs no model. Under it are the table of `leaderboard --by-wording` and, folded, every line of `leaderboard` with its intervals, its difference from the word list and its answers.
+
+**How it is made.** `site` asks the other commands for their JSON (`leaderboard --json`, `leaderboard --by-wording --json`, `recalled --json`, `decisions --json`), draws the page from those documents and writes them beside it, so a figure on the page is a figure of a command and can be fetched as data from the same address. The two sentences above the charts that count lines ("none has more than 180", "2 score above the word list") are computed from the same documents, not typed. The page is one file of about 150 kB with its styles and both charts inside it (SVG, written by `src/fedspeak_bench/site.py`); it has no script and asks a browser for nothing else, not even an icon. It carries no date, so the same results give the same bytes. It follows the reader's light or dark setting, and prints on three sheets of A4 with a chart or a table never cut in two (a folded table is printed only if it was opened first).
+
+**Limits of the page.** It was looked at in Chromium on Linux, in both colour schemes, at the width of a phone and as a PDF, and in no other browser. It asks for the typefaces Charter, Sitka Text or Cambria, whichever the system has; the machine it was looked at on has none of them and showed Caladea. On a narrow screen the charts and tables keep their width and scroll sideways. A single mark has no label: which meeting a column is can be read only from the years above it, and the size a model gave is in no chart. The page shows the results that ship with the package, not a folder of your own.
 
 ## Local models
 
@@ -407,6 +429,7 @@ What to keep in mind:
 | `fedspeak-bench decisions` | Prints what the FOMC decided on the target for the federal funds rate at each meeting since February 1994, year by year. The table ships with the package: no network needed. |
 | `fedspeak-bench recall` | Asks a model held by an Ollama server on this machine what the FOMC decided at each meeting of that table, giving it the day and no text, and counts the right answers beside two answers that need no model. |
 | `fedspeak-bench recalled` | Prints the recorded answers about the decisions: how many each model got right, and how many before and after the training cut-off its publisher states. Without options these are the files that ship with the package: no network and no model needed. |
+| `fedspeak-bench site` | Writes the recorded results as one page, `index.html`, into the folder it is given, with the JSON documents the page is drawn from beside it. No network and no model needed. |
 | `fedspeak-bench --version` | Prints the version. |
 
 Which sentences, for `baselines` and `read`:
@@ -457,7 +480,7 @@ Options of `recall` (it also takes `--host`, `--model-seed` and `--save DIR`, as
 | `--by-year` | Add the right answers of each year. For `recalled`: print them instead of the table, a column for each file. |
 | `--max-tokens N` | Longest reply, in tokens. Default: 32. |
 
-`recalled` takes `--results DIR`, as `leaderboard` does, and `--by-year`.
+`recalled` takes `--results DIR`, as `leaderboard` does, and `--by-year`. `site` takes the folder to write into, which it makes if it is not there, and no options.
 
 Scores and output, for `baselines`, `published` and `read`:
 
@@ -466,7 +489,7 @@ Scores and output, for `baselines`, `published` and `read`:
 | `--by-label` | `baselines` only: add precision, recall and F1 of each label. |
 | `--paired` | `published` only: print instead how far ChatGPT and the word list are apart on the same sentences. |
 | `--resamples N`, `--seed N` | Bootstrap resamples (default 2,000) and seed (default 0) of the F1 intervals. |
-| `--json` | Print JSON instead of text. Every command takes it. |
+| `--json` | Print JSON instead of text. Every command that prints results takes it; `site` writes its JSON as files. |
 
 The cache, for every command that reads the dataset:
 
@@ -476,7 +499,7 @@ The cache, for every command that reads the dataset:
 | `--offline` | Use the cache only; fail if a file is missing. |
 | `--refresh` | Download again even if a file is cached. |
 
-Exit status: 0 on success; 1 when the sentences cannot be had or read, when Ollama does not answer or does not hold the model, or when a results file does not hold together or answers another table of decisions than the package's; 2 on a usage error.
+Exit status: 0 on success; 1 when the sentences cannot be had or read, when Ollama does not answer or does not hold the model, when a results file does not hold together or answers another table of decisions than the package's, or when `site` cannot write into its folder; 2 on a usage error.
 
 ### JSON
 
@@ -486,6 +509,8 @@ Every command prints everything it knows as JSON, for scripts and for coding age
 $ fedspeak-bench baselines --sample --json
 $ fedspeak-bench published --json
 ```
+
+`site` writes four of these documents beside its page, under fixed names: `leaderboard.json`, `by-wording.json`, `recalled.json` and `decisions.json`.
 
 `read --json` and `recall --json` print the results file itself, `recalled --json` the table of the files about decisions with the score of each (`decision`, `decision_and_size`, `balanced`, `by_decision`, `by_year`) and its two halves around the stated cut-off, and `leaderboard --json` the tables with, for each line, the file's name, the classifier as the file describes it (for a model: `name`, `digest`, `parameter_size`, `quantization`, `served_by`, the `prompt` with its `sha256`, the `options` sent) and its `score`.
 
@@ -885,6 +910,8 @@ $ pytest
 The tests need no network and no model: `read` and `recall` are tested against a stand-in server on 127.0.0.1 that sends answers recorded from a real Ollama. CI runs the tests, and the commands of this page that work offline, on Linux (Python 3.10 and 3.12) and Windows at every push. The commands that download the dataset are run by the `Live data` workflow, started by hand; it also lists what the dataset's two homes hold, so that a change there is seen, and scores every results file of the package again from its answers.
 
 The FOMC's decisions are tested on pages of federalreserve.gov recorded byte for byte by the `Record pages` workflow, which prints each page with its SHA-256 and commits nothing; `tests/fixtures/README.md` says which pages and when. The `Live data` workflow reads the same pages from the site and fails when they no longer give the table of the package, which is how the next meeting will show up.
+
+The page has its own tests (`tests/test_site.py`): they read the written page as a tree, compare every cell of its tables with the JSON of the commands, count the marks of each row of the chart of decisions against the recorded answers, and check that the positions of the dots follow the scale.
 
 The `Models` workflow, also started by hand, is what runs the models: one job for each model and wording, on a Linux runner, for either task (`read` the sentences, or `recall` the decisions). It commits nothing. Each job prints its results file after a line with the file's SHA-256, and the file is copied from the job log into `src/fedspeak_bench/results/` and checked against that line. The jobs' logs are public, so they print answers and scores and never a sentence of the dataset or a reply to one.
 

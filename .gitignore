@@ -8,3 +8,5 @@ build/
 dist/
 .cache/
 .DS_Store
+# written by `fedspeak-bench site site`, the README's command
+/site/

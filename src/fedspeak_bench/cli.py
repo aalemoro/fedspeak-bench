@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from . import data, decisions, ollama, prompts, published, remembering, repeats, results
+from . import data, decisions, ollama, prompts, published, remembering, repeats, results, site
 from .answers import read_label
 from .baselines import MajorityClass, WordList, word_list_identity
 from .data import DataError, Sentence
@@ -315,6 +315,20 @@ def _parser() -> argparse.ArgumentParser:
     )
     compare.add_argument("--json", action="store_true", help="print JSON instead of text (it holds both tables)")
     compare.set_defaults(run=_published)
+
+    pages = commands.add_parser(
+        "site",
+        help="write the recorded results as one page, with the documents it is drawn from beside it",
+        description=(
+            "Write the results that ship with the package as a page: what each model answered about the FOMC's "
+            "decisions, drawn decision by decision, and its scores on the labelled sentences in each wording. "
+            "DIR gets index.html, a single file with no script that loads nothing, and the JSON documents of "
+            "`leaderboard`, `leaderboard --by-wording`, `recalled` and `decisions` that it is drawn from. "
+            "No network, no model and no dataset are needed, and the same results give the same files."
+        ),
+    )
+    pages.add_argument("directory", type=Path, metavar="DIR", help="the folder to write into; made if it is not there")
+    pages.set_defaults(run=_site)
     return parser
 
 
@@ -1559,6 +1573,49 @@ def _recalled(args: argparse.Namespace) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def _site(args: argparse.Namespace) -> str:
+    directory: Path = args.directory
+    if directory.exists() and not directory.is_dir():
+        raise DataError(f"{_shown(directory)} is a file: site needs a folder to write into")
+
+    # The page is drawn from what the commands print, so that it cannot say anything else.
+    asked = argparse.Namespace(results=None, recompute=False, json=True, cache_dir=None, offline=True, refresh=False)
+    documents = {
+        "leaderboard.json": _leaderboard(argparse.Namespace(**vars(asked), by_wording=False)),
+        "by-wording.json": _leaderboard(argparse.Namespace(**vars(asked), by_wording=True)),
+        "recalled.json": _recalled(argparse.Namespace(results=None, by_year=False, json=True)),
+        "decisions.json": _decisions(
+            argparse.Namespace(year=None, rebuild=False, json=True, cache_dir=None, offline=True, refresh=False)
+        ),
+    }
+    table = decisions.load()
+    recalled = json.loads(documents["recalled.json"])
+    shown = recalled["tables"][0]["decisions"]["n"] if recalled["tables"] else 0
+    given: dict[str, list[remembering.Answer]] = dict(_floors(table[:shown], table))
+    for document in results.load_all(None, results.REMEMBERING):
+        if document["decisions"]["n"] == shown:
+            name = f"{document['classifier']['name']}, {document['classifier']['prompt']['name']}"
+            given[name] = remembering.decode(document["answers"], document["sizes"])
+    files = {
+        "index.html": site.page(
+            leaderboard=json.loads(documents["leaderboard.json"]),
+            by_wording=json.loads(documents["by-wording.json"]),
+            recalled=recalled,
+            table=table,
+            given=given,
+            version=__version__,
+        ),
+        **documents,
+    }
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        for name, text in files.items():
+            (directory / name).write_text(text, encoding="utf-8", newline="\n")
+    except OSError as error:
+        raise DataError(f"could not write into {_shown(directory)}: {error.strerror or error}") from None
+    return "".join(f"wrote {_shown(directory / name)}\n" for name in files)
 
 
 def _columns(table: Sequence[Sequence[str]], right: set[int] = frozenset()) -> list[str]:
