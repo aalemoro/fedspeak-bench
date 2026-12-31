@@ -147,3 +147,12 @@ jobs:
           fedspeak-bench recalled
           # And the styles of the page.
           fedspeak-bench site site
+      # The same for the extra, with the README's line: the SDK comes with it,
+      # and the server answers when started by the command of the snippets.
+      - name: Install the extra from GitHub, as in the README
+        if: runner.os == 'Linux' && matrix.python-version != '3.10'
+        run: |
+          source "$RUNNER_TEMP/fresh/bin/activate"
+          pip install "fedspeak-bench[mcp] @ git+https://github.com/aalemoro/fedspeak-bench.git"
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/.github/scripts/ask_mcp.py" fedspeak-bench mcp
