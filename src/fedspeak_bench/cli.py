@@ -682,14 +682,7 @@ def _described_sentences(part: dict[str, object]) -> str:
     return f"the first {n:,} of {text}" if n != of else text
 
 
-def _classifier_name(classifier: dict[str, object]) -> str:
-    name = str(classifier["name"])
-    if classifier["kind"] == "baseline":
-        if classifier.get("cbdiff"):
-            return f"{name} (cbdiff {classifier['cbdiff']})"
-        if classifier.get("label"):
-            return f"{name} ({classifier['label']})"
-    return name
+_classifier_name = results.classifier_name
 
 
 def _recomputed(document: dict[str, object], cache: dict[str, object]) -> dict[str, object] | None:

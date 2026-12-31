@@ -83,6 +83,17 @@ def file_name(document: dict[str, object]) -> str:
     return "__".join(parts) + ".json"
 
 
+def classifier_name(classifier: dict[str, object]) -> str:
+    """A classifier as the tables name it: a model by its name, a baseline with what tells it apart."""
+    name = str(classifier["name"])
+    if classifier["kind"] == "baseline":
+        if classifier.get("cbdiff"):
+            return f"{name} (cbdiff {classifier['cbdiff']})"
+        if classifier.get("label"):
+            return f"{name} ({classifier['label']})"
+    return name
+
+
 def write(directory: str | os.PathLike[str], document: dict[str, object]) -> Path:
     """Write ``document`` into ``directory`` under its own name; return the path."""
     check(document)
