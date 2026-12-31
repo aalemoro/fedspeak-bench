@@ -1,0 +1,85 @@
+name: Site
+
+# Builds the page of results and publishes it with GitHub Pages. The page is
+# uploaded as an artifact and deployed from it, so the workflow commits
+# nothing. While GitHub Pages is off the page is still built and checked,
+# and can be downloaded from the run's page (artifact "github-pages"); to
+# publish it, set Settings > Pages > Source to "GitHub Actions" once.
+#
+# The page changes only when the results in the package change, so there is
+# no schedule: a push that touches the package builds it again.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "pyproject.toml"
+      - ".github/workflows/site.yml"
+      - ".github/scripts/check_page.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      published: ${{ steps.pages.outputs.published }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install .
+      # No network, no model and no dataset: the results ship with the package.
+      - name: Build
+        run: fedspeak-bench site site
+      - name: Check the page and the documents beside it
+        run: python .github/scripts/check_page.py site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      # Publishing needs GitHub Pages to be on and set to deploy from a
+      # workflow. Anything else is said here, and the deployment is left out.
+      - name: Is GitHub Pages on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl --silent --output pages.json --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          if [ "$status" = 404 ]; then
+            echo "::notice::GitHub Pages is off: the page was built and checked, not published. To publish it, set Settings > Pages > Source to GitHub Actions."
+          elif [ "$status" != 200 ]; then
+            echo "::error::Could not ask whether GitHub Pages is on (HTTP $status)."
+            cat pages.json
+            exit 1
+          elif [ "$(jq --raw-output .build_type pages.json)" != workflow ]; then
+            echo "::warning::GitHub Pages deploys from a branch: the page was built and checked, not published. To publish it, set Settings > Pages > Source to GitHub Actions."
+          else
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: build
+    if: ${{ needs.build.outputs.published == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
