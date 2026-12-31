@@ -86,6 +86,7 @@ Started on 27 December 2026 and under construction. What exists today:
 - for the remembering part, the right answers: what the FOMC decided at each of 273 meetings and calls from February 1994 to December 2026, read from the Federal Reserve's own pages (`decisions`);
 - `recall`, which asks a local model what was decided at each of them, giving the days and no text, in one of two questions; the rule that reads its reply as a decision and a size; and the answers of the same eight models, counted beside two answers that need no model and on either side of the training cut-off that the model's publisher states (`recalled`);
 - `site`, which writes all of it as one page with two charts and four tables, and the JSON documents the page is drawn from. A workflow builds the page at every push; it is published once GitHub Pages is switched on for this repository, which it is not yet;
+- for AI agents: JSON from every command, an Agent Skill, and an MCP server over stdio with four read-only tools ([Use it from an AI agent](#use-it-from-an-ai-agent));
 - text and JSON output, tests, CI on Linux and Windows.
 
 The models run so far are small ones, on a CPU. No hosted model has been run by this project, and the papers that find language models recalling the past worked with much larger ones. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
@@ -98,7 +99,7 @@ Python 3.10 or later, and `git` (pip uses it to fetch the two packages).
 $ pip install git+https://github.com/aalemoro/fedspeak-bench.git
 ```
 
-This also installs [cbdiff](https://github.com/aalemoro/central-bank-diff), whose word list is one of the baselines, from GitHub at a fixed commit. There are no other dependencies: the rest is the standard library. The one extra, `fedspeak-bench[mcp]`, adds the Model Context Protocol SDK for `fedspeak-bench mcp`.
+This also installs [cbdiff](https://github.com/aalemoro/central-bank-diff), whose word list is one of the baselines, from GitHub at a fixed commit. There are no other dependencies: the rest is the standard library. The one extra, `fedspeak-bench[mcp]`, adds the Model Context Protocol SDK for [`fedspeak-bench mcp`](#use-it-from-an-ai-agent).
 
 ## Quick start
 
@@ -199,6 +200,82 @@ Then the sentences: for each model a line from its lowest to its highest weighte
 **Where it is published.** The `Site` workflow builds and checks the page at every push that touches the package, uploads it as an artifact and deploys it with GitHub Pages from that artifact, so the workflow commits nothing. Until Pages is switched on for this repository the deploy step is left out and the run says so; after that the page is at <https://aalemoro.github.io/fedspeak-bench/>.
 
 **Limits of the page.** It was looked at in Chromium on Linux, in both colour schemes, at the width of a phone and as a PDF, and in no other browser. It asks for the typefaces Charter, Sitka Text or Cambria, whichever the system has; the pictures here were taken on a machine that has none of them and show Caladea. On a narrow screen the charts and tables keep their width and scroll sideways. A single mark has no label: which meeting a column is can be read only from the years above it, and the size a model gave is in no chart. The page shows the results that ship with the package, not a folder of your own.
+
+## Use it from an AI agent
+
+Three ways, from the lightest.
+
+**JSON.** Every command that prints results takes `--json` (see [JSON](#json)), so an agent with a shell needs nothing else: `fedspeak-bench recalled --json`, `fedspeak-bench leaderboard --by-wording --json`, `fedspeak-bench decisions --year 2022 --json`.
+
+**An Agent Skill.** [`skills/fedspeak-bench/SKILL.md`](skills/fedspeak-bench/SKILL.md) tells a coding agent which command answers which question, where the figures are in the JSON, and what has to be said with a figure (the interval, the wording, the answers that need no model, that the models are small). It follows the open [Agent Skills format](https://agentskills.io/specification): a folder named as the skill, with a `SKILL.md` whose frontmatter has a `name` and a `description`. To give it to an agent, copy the folder to where that agent looks for skills:
+
+| Agent | For every project | For one repository |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/fedspeak-bench/` | `.claude/skills/fedspeak-bench/` |
+| Codex | `$HOME/.agents/skills/fedspeak-bench/` | `.agents/skills/fedspeak-bench/` |
+
+```console
+$ git clone https://github.com/aalemoro/fedspeak-bench.git
+$ mkdir -p ~/.claude/skills && cp -r fedspeak-bench/skills/fedspeak-bench ~/.claude/skills/
+```
+
+**An MCP server.** `fedspeak-bench mcp` serves the read-only operations over stdio, for a client that speaks the [Model Context Protocol](https://modelcontextprotocol.io). It is built with the official Python SDK, which is an extra of this package and needs Python 3.11 or later:
+
+```console
+$ pip install "fedspeak-bench[mcp] @ git+https://github.com/aalemoro/fedspeak-bench.git"
+```
+
+| Tool | Argument | What it returns |
+| --- | --- | --- |
+| `leaderboard` | `by_wording` (default true) | The reading scores: a line a classifier with its weighted F1 in each wording, or, with `by_wording` false, every recorded line with its intervals and its difference from the word list. |
+| `recalled` | `by_year` (default false) | What the recorded models answered about the FOMC's decisions, beside the two answers that need no model. |
+| `decisions` | `year` (optional) | The FOMC's decisions of one year, or the count of raises, holds and cuts of every year since 1994. |
+| `classify` | `sentence` | The label the word-list baseline gives one sentence, with the phrases it counted. A baseline, not a judgment. |
+
+Each tool is marked read-only. They read what ships with the package: no network, no model, nothing written. The first three return the documents of the commands of the same names, without the bulkiest parts (digests, the counts of each label, the years unless asked for), so that an answer stays a few thousand tokens.
+
+To add it to a client, as each client's documentation gave it when read on 31 December 2026:
+
+Claude Code ([documentation](https://code.claude.com/docs/en/mcp)):
+
+```console
+$ claude mcp add --transport stdio fedspeak-bench -- fedspeak-bench mcp
+$ claude mcp list
+```
+
+Claude Desktop ([documentation](https://modelcontextprotocol.io/docs/develop/connect-local-servers)): Settings, Developer, Edit Config opens `claude_desktop_config.json`; add the server, then quit Claude Desktop completely and start it again.
+
+```json
+{
+  "mcpServers": {
+    "fedspeak-bench": {
+      "command": "fedspeak-bench",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Codex ([documentation](https://learn.chatgpt.com/docs/extend/mcp)): one command, or the same as a table of `~/.codex/config.toml`.
+
+```console
+$ codex mcp add fedspeak-bench -- fedspeak-bench mcp
+$ codex mcp list
+```
+
+```toml
+[mcp_servers.fedspeak-bench]
+command = "fedspeak-bench"
+args = ["mcp"]
+```
+
+Cursor: the JSON shown for Claude Desktop, in `.cursor/mcp.json` of a project. This one was **not** read at the source: on 31 December 2026 the addresses of Cursor's documentation redirected to another site, which was not followed.
+
+A desktop application does not see a virtual environment. If the client cannot start `fedspeak-bench`, give the full path as `command`: the one that `which fedspeak-bench` prints (`where fedspeak-bench` on Windows).
+
+**What was tried, and what was not.** The server is started with exactly `fedspeak-bench mcp` and asked by the SDK's own client, in the tests and in CI on Linux and Windows (SDK 2.4.1, protocol version 2026-07-28): the four tools are listed as read-only, their answers are the documents the functions return, and a refusal (a year outside the table, an empty sentence) reaches the client in words. None of the four applications above was run by this project; the snippets follow their documentation.
+
+The skill was put to a fresh agent in an empty folder, with nothing but the `SKILL.md` and three questions a user might ask (which model remembers the decisions best and whether that beats always answering "hold"; what the FOMC decided in 2019; whether any model is clearly better than the word list). It installed the tool as the skill says and answered all three with the figures the commands print: `gemma3:1b` with 180 of 273, which is what always "hold" gets, because it answers "hold" to everything; five holds and three cuts of 25 basis points in 2019; no model told apart from the word list on the side of doing better. It also listed fifteen things in the skill that were wrong or unclear, among them the shape of two JSON documents, that `separates` says nothing about the direction of a difference, and that the first lines of `recalled` are a tie. Those were corrected; the corrected text has not been put to a second agent.
 
 ## Local models
 
@@ -922,6 +999,8 @@ The tests need no network and no model: `read` and `recall` are tested against a
 The FOMC's decisions are tested on pages of federalreserve.gov recorded byte for byte by the `Record pages` workflow, which prints each page with its SHA-256 and commits nothing; `tests/fixtures/README.md` says which pages and when. The `Live data` workflow reads the same pages from the site and fails when they no longer give the table of the package, which is how the next meeting will show up.
 
 The page has its own tests (`tests/test_site.py`): they read the written page as a tree, compare every cell of its tables with the JSON of the commands, count the marks of each row of the chart of decisions against the recorded answers, and check that the positions of the dots follow the scale. CI writes the page on both systems and checks it with `.github/scripts/check_page.py` (a whole document, elements closed in order, nothing a browser would fetch, links that lead somewhere); the `Site` workflow does the same and publishes it. The two pictures in `docs/` are taken by `docs/screenshots.py` with Playwright from the page as written; take them again after any change to `site.py` or `site.css`.
+
+The MCP server's tools are plain functions of `src/fedspeak_bench/mcp_server.py`, tested without the SDK; with the SDK installed (`pip install -e ".[dev,mcp]"`) the tests also start the server as a client would and compare its answers with those functions. `tests/test_skill.py` holds the skill to the specification's rules for the frontmatter and runs every command the skill shows that needs neither a model nor a file of the reader's.
 
 The `Models` workflow, also started by hand, is what runs the models: one job for each model and wording, on a Linux runner, for either task (`read` the sentences, or `recall` the decisions). It commits nothing. Each job prints its results file after a line with the file's SHA-256, and the file is copied from the job log into `src/fedspeak_bench/results/` and checked against that line. The jobs' logs are public, so they print answers and scores and never a sentence of the dataset or a reply to one.
 

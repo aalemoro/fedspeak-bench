@@ -39,7 +39,8 @@ Two parts. **Reading**: do language models label sentences from FOMC communicati
 - [x] The leaderboard turned on its side (`leaderboard --by-wording`): a line a model, a column a wording
 - [x] A static page of the results (`site`), drawn from the JSON of the other commands: built and checked by a workflow at every push and deployed with GitHub Pages through artifact deployment, so that the workflow commits nothing. Published once Pages is switched on for the repository
 - [ ] The page seen in Safari and Firefox; a label for a single mark of the chart of decisions (which meeting, what size the model gave); a page for a results folder of the reader's own
-- [ ] Use from an AI agent: JSON from every command, an MCP server over stdio for the read-only operations, and an Agent Skill
+- [x] Use from an AI agent: JSON from every command, an MCP server over stdio for the read-only operations (`mcp`, four tools), and an Agent Skill tested by a fresh agent in an empty folder
+- [ ] The MCP server tried in the applications themselves (Claude Code, Claude Desktop, Codex, Cursor), and Cursor's configuration read at the source; the corrected skill put to a second agent; `recalled --by-year --json`, which today prints the same document as without `--by-year`
 - [x] A logo, and a README whose shown outputs are compared with the commands (offline ones by the tests, the dataset's by the `Live data` workflow)
 - [x] Pictures made by the real code: the page, with the chart of the decisions and each model's answers meeting by meeting, and the chart of the reading scores by wording
 - [ ] Method notes and limitations in `docs/`

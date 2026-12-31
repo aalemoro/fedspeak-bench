@@ -180,3 +180,29 @@ def test_a_refusal_reaches_the_client_in_words():
     assert empty.is_error and "an empty sentence" in empty.content[0].text
     assert wrong.is_error and "year" in wrong.content[0].text
 
+
+def test_the_snippets_of_the_readme_start_the_command_that_exists():
+    import re
+    from pathlib import Path
+
+    from fedspeak_bench.cli import _parser
+
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Use it from an AI agent\n")[1].split("\n## ")[0]
+    assert _parser().parse_args(["mcp"]).command == "mcp"
+
+    (config,) = re.findall(r"```json\n(.*?)\n```", section, re.DOTALL)
+    server = json.loads(config)["mcpServers"]["fedspeak-bench"]
+    assert [server["command"], *server["args"]] == ["fedspeak-bench", "mcp"]
+
+    (table,) = re.findall(r"```toml\n(.*?)\n```", section, re.DOTALL)
+    if sys.version_info >= (3, 11):
+        import tomllib
+
+        server = tomllib.loads(table)["mcp_servers"]["fedspeak-bench"]
+        assert [server["command"], *server["args"]] == ["fedspeak-bench", "mcp"]
+
+    for line in ("claude mcp add --transport stdio fedspeak-bench -- fedspeak-bench mcp", "codex mcp add fedspeak-bench -- fedspeak-bench mcp"):
+        assert f"$ {line}\n" in section
+    # The tools the section lists are the tools the server has.
+    assert re.findall(r"^\| `(\w+)` \|", section, re.MULTILINE) == [tool.__name__ for tool in mcp_server.TOOLS]
