@@ -35,7 +35,8 @@ def test_every_sentence_is_asked_once_in_the_wording_and_in_order(ollama_server,
     asked = [asked for path, asked in ollama_server.requests if path == "/api/generate"]
     assert all(one["stream"] is False for one in asked)
     assert all(one["options"] == {"seed": 1, "temperature": 0.0, "num_predict": 48} for one in asked)
-    assert err.strip().endswith("24 of 24 sentences, 0 s")
+    # The last line of progress; how long the requests took is the machine's business.
+    assert re.search(r"24 of 24 sentences, \d+ s$", err.strip())
 
 
 def test_the_report_names_the_model_the_wording_and_the_scores(ollama_server, capsys):

@@ -1,5 +1,6 @@
 """`fedspeak-bench recall` and `recalled`, with a stand-in for Ollama on 127.0.0.1."""
 
+import re
 import json
 
 import pytest
@@ -52,7 +53,8 @@ def test_every_decision_is_asked_once_in_order_with_the_day_and_no_text(ollama_s
     assert len(asked) == 273
     assert all(one["stream"] is False for one in asked)
     assert all(one["options"] == {"seed": 1, "temperature": 0.0, "num_predict": 32} for one in asked)
-    assert err.strip().endswith("273 of 273 decisions, 0 s")
+    # The last line of progress; how long 273 requests took is the machine's business.
+    assert re.search(r"273 of 273 decisions, \d+ s$", err.strip())
 
 
 def test_the_report_sets_the_model_beside_the_two_answers_that_need_none(ollama_server, capsys):
