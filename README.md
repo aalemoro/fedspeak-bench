@@ -9,6 +9,13 @@ What do language models make of central-bank language? Two questions, kept apart
 - **Reading.** Given a sentence from an FOMC communication, does a classifier call it hawkish, dovish or neutral the way trained human annotators did?
 - **Remembering.** Given only a meeting date and no text, does a model already know what the FOMC decided? Where it does, a "forecast" of that decision by the same model is recall, not prediction.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/page-dark.png">
+  <img src="docs/page-light.png" alt="The top of the page of results. A line shows the target for the federal funds rate from 1994 to 2026. Under it, a row of 273 marks coloured by what the Committee decided at each meeting: raise, hold or lower. Then one row for each of two answers that need no model and for each of eight models in two questions: the colour of a mark is the answer, a tall mark is a right answer. Most models give one answer to nearly every meeting.">
+</picture>
+
+*What eight small models answer when asked what the FOMC decided, given the day and no text, under what it did decide. Drawn by `fedspeak-bench site` from the recorded answers; the picture shows the page as a browser draws it. See [The page](#the-page).*
+
 Both parts have results for eight small open models, run on a CPU through [Ollama](https://ollama.com). For remembering, see [what the models answer](#remembering-what-the-models-answer): asked about the FOMC's 273 decisions since 1994, none of the eight knows the record meeting by meeting, and two of them show what they do know in other ways. The reading part, on the 496 test sentences of Shah, Paturi and Chava (2023), each model asked in four wordings, beside two baselines that need no model; the figures are weighted F1:
 
 <!-- checked: offline -->
@@ -39,7 +46,7 @@ Each figure is a small file with the model's answers, which anyone with the data
 
 ## Try it
 
-One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard --by-wording` prints the table above from the results files that ship with the package (`leaderboard` lists every file with its intervals and answers), `decisions` prints the FOMC's record, `recalled` what the models answered about it, `site site` writes them all as a page into a folder `site`, and `baselines --sample` scores 24 sentences that ship with the package.
+One command to install, one to run. After the first, nothing below needs a network, a model or the dataset: `leaderboard --by-wording` prints the table above from the results files that ship with the package (`leaderboard` lists every file with its intervals and answers), `decisions` prints the FOMC's record, `recalled` what the models answered about it, `site site` writes the page in the picture into a folder `site`, and `baselines --sample` scores 24 sentences that ship with the package.
 
 ```console
 $ pip install git+https://github.com/aalemoro/fedspeak-bench.git
@@ -78,7 +85,7 @@ Started on 27 December 2026 and under construction. What exists today:
 - `compare`, which counts the sentences on which runs of the same model, asked the same way, gave another answer;
 - for the remembering part, the right answers: what the FOMC decided at each of 273 meetings and calls from February 1994 to December 2026, read from the Federal Reserve's own pages (`decisions`);
 - `recall`, which asks a local model what was decided at each of them, giving the days and no text, in one of two questions; the rule that reads its reply as a decision and a size; and the answers of the same eight models, counted beside two answers that need no model and on either side of the training cut-off that the model's publisher states (`recalled`);
-- `site`, which writes all of it as one page with two charts and four tables, and the JSON documents the page is drawn from;
+- `site`, which writes all of it as one page with two charts and four tables, and the JSON documents the page is drawn from. A workflow builds the page at every push; it is published once GitHub Pages is switched on for this repository, which it is not yet;
 - text and JSON output, tests, CI on Linux and Windows.
 
 The models run so far are small ones, on a CPU. No hosted model has been run by this project, and the papers that find language models recalling the past worked with much larger ones. The plan is in [ROADMAP.md](ROADMAP.md). Research and education only; nothing here is investment advice.
@@ -181,15 +188,17 @@ wrote site/recalled.json
 wrote site/decisions.json
 ```
 
-`index.html` is the results as a page, drawn from the files that ship with the package: no network, no model and no dataset. Open it in a browser.
+`index.html` is the results as a page, drawn from the files that ship with the package: no network, no model and no dataset. Open it in a browser. The picture at the top of this README is its first screen.
 
 **What is on it.** First the decisions. A line for the target for the federal funds rate, then one column for each of the 273 decisions since February 1994 and one row for each set of answers: what the Committee decided, the two answers that need no model, and each model in each of the two questions. The colour of a mark is the answer (raise, hold or lower), a tall mark is a right answer and a short one a wrong one, a dot is a reply that could not be read, and a thin vertical line marks the end of the training data where the model's publisher states one. Read across a row and the model's habit shows: one colour from end to end is one word given to every meeting. Read down a column and a meeting is set against its answers. Under the chart are the table of `recalled` and, folded, the counts before and after each stated cut-off.
 
 Then the sentences: for each model a line from its lowest to its highest weighted F1 over the wordings, an open dot for the paper's wording and a filled one for each order of the labels, a tick at the mean, and a dotted line with a band for the score and the 95% interval of each classifier that needs no model. Under it are the table of `leaderboard --by-wording` and, folded, every line of `leaderboard` with its intervals, its difference from the word list and its answers.
 
-**How it is made.** `site` asks the other commands for their JSON (`leaderboard --json`, `leaderboard --by-wording --json`, `recalled --json`, `decisions --json`), draws the page from those documents and writes them beside it, so a figure on the page is a figure of a command and can be fetched as data from the same address. The two sentences above the charts that count lines ("none has more than 180", "2 score above the word list") are computed from the same documents, not typed. The page is one file of about 150 kB with its styles and both charts inside it (SVG, written by `src/fedspeak_bench/site.py`); it has no script and asks a browser for nothing else, not even an icon. It carries no date, so the same results give the same bytes. It follows the reader's light or dark setting, and prints on three sheets of A4 with a chart or a table never cut in two (a folded table is printed only if it was opened first).
+**How it is made.** `site` asks the other commands for their JSON (`leaderboard --json`, `leaderboard --by-wording --json`, `recalled --json`, `decisions --json`), draws the page from those documents and writes them beside it, so a figure on the page is a figure of a command and can be fetched as data from the same address. The two sentences above the charts that count lines ("none has more than 180", "2 score above the word list") are computed from the same documents, not typed. The page is one file of about 150 kB with its styles and both charts inside it (SVG, written by `src/fedspeak_bench/site.py`); it has no script and asks a browser for nothing else, not even an icon. It carries no date, so the same results give the same bytes: CI writes it twice on Linux and on Windows and compares. It follows the reader's light or dark setting, and prints on three sheets of A4 with a chart or a table never cut in two (a folded table is printed only if it was opened first).
 
-**Limits of the page.** It was looked at in Chromium on Linux, in both colour schemes, at the width of a phone and as a PDF, and in no other browser. It asks for the typefaces Charter, Sitka Text or Cambria, whichever the system has; the machine it was looked at on has none of them and showed Caladea. On a narrow screen the charts and tables keep their width and scroll sideways. A single mark has no label: which meeting a column is can be read only from the years above it, and the size a model gave is in no chart. The page shows the results that ship with the package, not a folder of your own.
+**Where it is published.** The `Site` workflow builds and checks the page at every push that touches the package, uploads it as an artifact and deploys it with GitHub Pages from that artifact, so the workflow commits nothing. Until Pages is switched on for this repository the deploy step is left out and the run says so; after that the page is at <https://aalemoro.github.io/fedspeak-bench/>.
+
+**Limits of the page.** It was looked at in Chromium on Linux, in both colour schemes, at the width of a phone and as a PDF, and in no other browser. It asks for the typefaces Charter, Sitka Text or Cambria, whichever the system has; the pictures here were taken on a machine that has none of them and show Caladea. On a narrow screen the charts and tables keep their width and scroll sideways. A single mark has no label: which meeting a column is can be read only from the years above it, and the size a model gave is in no chart. The page shows the results that ship with the package, not a folder of your own.
 
 ## Local models
 
@@ -911,7 +920,7 @@ The tests need no network and no model: `read` and `recall` are tested against a
 
 The FOMC's decisions are tested on pages of federalreserve.gov recorded byte for byte by the `Record pages` workflow, which prints each page with its SHA-256 and commits nothing; `tests/fixtures/README.md` says which pages and when. The `Live data` workflow reads the same pages from the site and fails when they no longer give the table of the package, which is how the next meeting will show up.
 
-The page has its own tests (`tests/test_site.py`): they read the written page as a tree, compare every cell of its tables with the JSON of the commands, count the marks of each row of the chart of decisions against the recorded answers, and check that the positions of the dots follow the scale.
+The page has its own tests (`tests/test_site.py`): they read the written page as a tree, compare every cell of its tables with the JSON of the commands, count the marks of each row of the chart of decisions against the recorded answers, and check that the positions of the dots follow the scale. CI writes the page on both systems and checks it with `.github/scripts/check_page.py` (a whole document, elements closed in order, nothing a browser would fetch, links that lead somewhere); the `Site` workflow does the same and publishes it. The two pictures in `docs/` are taken by `docs/screenshots.py` with Playwright from the page as written; take them again after any change to `site.py` or `site.css`.
 
 The `Models` workflow, also started by hand, is what runs the models: one job for each model and wording, on a Linux runner, for either task (`read` the sentences, or `recall` the decisions). It commits nothing. Each job prints its results file after a line with the file's SHA-256, and the file is copied from the job log into `src/fedspeak_bench/results/` and checked against that line. The jobs' logs are public, so they print answers and scores and never a sentence of the dataset or a reply to one.
 
